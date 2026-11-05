@@ -944,7 +944,7 @@ function apocUpdate(dt){
   for(let i=apoc.meteors.length-1;i>=0;i--){const m=apoc.meteors[i];m.x+=m.vx*dt;m.y+=m.vy*dt;
     if(m.y>0.74){apoc.meteors.splice(i,1);if(burning)apocBoom(S.camX+m.x*W,50+m.sz*9);}}
   for(let i=apoc.booms.length-1;i>=0;i--){const b=apoc.booms[i];b.t+=dt;b.r=b.max*Math.min(1,b.t*2.4);if(b.t>1.2)apoc.booms.splice(i,1);}
-  for(let i=apoc.nukes.length-1;i>=0;i--){const n=apoc.nukes[i];n.t+=dt;if(n.t>20||apocMix()>=1)apoc.nukes.splice(i,1);}
+  for(let i=apoc.nukes.length-1;i>=0;i--){const n=apoc.nukes[i];n.t+=dt;if(n.t>11||apocMix()>=1)apoc.nukes.splice(i,1);}
   for(const p of apoc.people){p.t+=dt;
     if(S.apocDone){if(p.state!=='walk'){p.state='walk';p.t=0;p.smoke=false;}p.x+=p.dir*22*dt;if(p.t>4&&Math.random()<0.01){p.dir*=-1;p.t=0;}continue;}
     if(localMix(p.x)>=1){if(p.state!=='cheer'){p.state='cheer';p.t=0;p.smoke=false;}continue;}
@@ -972,9 +972,9 @@ function drawSmoke(x,y,sz,ph,al){
     ctx.beginPath();ctx.arc(x+Math.sin(tt*5+ph)*12*(1+tt),y-tt*90,sz*(0.6+tt*1.2),0,6.283);ctx.fill();}
 }
 function drawNuke(n){
-  const mix=apocMix(),base=apocHorizon(),x=n.x*W-((S.camX*0.04)%W),t=n.t,rise=1-Math.pow(1-Math.min(1,t/7),2),fade=(t>12?Math.max(0,1-(t-12)/8):1)*(1-mix);
+  const mix=apocMix(),base=apocHorizon(),x=n.x*W-((S.camX*0.04)%W),t=n.t,rise=1-Math.pow(1-Math.min(1,t/7),2),dis=Math.max(0,(t-7)/3.5),fade=Math.max(0,1-dis)*(1-mix);
   if(fade<=0)return;
-  const sc=lerp(30,170,rise)*(H/700),age=Math.min(1,t/9);
+  const sc=lerp(30,170,rise)*(H/700)*(1+dis*0.9),age=Math.min(1,t/7);
   const hot=lerpColor('#fff2a0','#6a5a5a',age),mid=lerpColor('#ff8a1f','#4a3c3c',age),dark=lerpColor('#7a1408','#2a2222',age);
   ctx.save();ctx.globalAlpha=fade;
   // ground glow
