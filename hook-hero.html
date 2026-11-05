@@ -268,12 +268,12 @@ SKINS.push(
 for(const sk of SKINS)if(sk.id==='shark'||sk.secret)sk.map='both';
 const skinOnMap=sk=>sk.map==='both'||(sk.map||'space')===(S.map==='apoc'?'space':S.map);
 // Secret codes are stored as hashes only.
-const CODES={704837868:'apoc',2033798216:'rainbow',3409002423:'royal',1310720977:'all',3490254649:'coins'};
+const CODES={2594681454:'turbo',704837868:'apoc',2033798216:'rainbow',3409002423:'royal',1310720977:'all',3490254649:'coins'};
 function hash(str){let h=5381;for(let i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))>>>0;return h;}
 
 let W=0,H=0,DPR=1,stars=[];
 const S={state:'title',level:1,best:1,attempt:1,grabs:0,t:0,endAt:0,camX:0,camY:0,shake:0,parts:[],trail:[],hold:false,nearest:null,sound:true,
-  anchors:[],bumpers:[],coinsArr:[],start:null,finish:null,deathY:540,shownTitle:false,coins:0,owned:['classic'],skin:'classic',skinAqua:'diver',map:'space',shop:false,earned:0,apocUnlocked:false,apocLevel:1,apocDone:false,cut:null};
+  anchors:[],bumpers:[],coinsArr:[],start:null,finish:null,deathY:540,shownTitle:false,coins:0,owned:['classic'],skin:'classic',skinAqua:'diver',map:'space',shop:false,earned:0,apocUnlocked:false,apocLevel:1,apocDone:false,cut:null,turbo:false};
 const P={x:0,y:0,vx:0,vy:0,hook:null,len:0,legPh:0,landed:false};
 
 const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -283,7 +283,7 @@ function save(){try{
   localStorage.setItem('hook-hero-level',String(S.level));localStorage.setItem('hook-hero-best',String(S.best));
   localStorage.setItem('hook-hero-coins',String(S.coins));localStorage.setItem('hook-hero-owned',S.owned.join(','));localStorage.setItem('hook-hero-skin',S.skin);
   localStorage.setItem('hook-hero-skin-aqua',S.skinAqua);localStorage.setItem('hook-hero-map',S.map);
-  localStorage.setItem('hook-hero-apoc',S.apocUnlocked?'1':'0');localStorage.setItem('hook-hero-apoc-level',String(S.apocLevel));localStorage.setItem('hook-hero-apoc-done',S.apocDone?'1':'0');
+  localStorage.setItem('hook-hero-apoc',S.apocUnlocked?'1':'0');localStorage.setItem('hook-hero-apoc-level',String(S.apocLevel));localStorage.setItem('hook-hero-apoc-done',S.apocDone?'1':'0');localStorage.setItem('hook-hero-turbo',S.turbo?'1':'0');
 }catch(e){}}
 const skin=()=>SKINS.find(s=>s.id===(S.map==='aqua'?S.skinAqua:S.skin))||SKINS[0];
 function setSkin(id){if(S.map==='aqua')S.skinAqua=id;else S.skin=id;}
@@ -625,6 +625,7 @@ function enterCode(raw){
   if(!norm){setMsg('Type a code first.','bad');return;}
   const h=hash(norm),what=CODES[h];
   if(!what){setMsg('That code did nothing.','bad');beep(180,0.15,'sawtooth',0.04);return;}
+  if(what==='turbo'){S.turbo=!S.turbo;save();codeIn.value='';closeShop();flash(S.turbo?'SUPER SWING ON':'SUPER SWING OFF',S.turbo?'gold':'coral');beep(S.turbo?880:330,0.2,'square',0.06);return;}
   if(what==='apoc'){S.apocUnlocked=true;save();codeIn.value='';closeShop();setMap('apoc');flash('THE SKY CRACKS OPEN','coral');return;}
   if(what==='all'){for(const sk of SKINS)if(!S.owned.includes(sk.id))S.owned.push(sk.id);setMsg('Every skin unlocked.','ok');}
   else if(what==='coins'){S.coins+=1000;setMsg('+1000 coins.','ok');}
@@ -667,9 +668,10 @@ function update(dt){
 
   if(S.hold&&!P.hook)tryGrab();
   P.vy+=G*dt;
-  if(P.hook){const sp=Math.hypot(P.vx,P.vy);if(sp>20&&sp<900){const k=1+BOOST*dt;P.vx*=k;P.vy*=k;}}
-  else{P.vx*=Math.pow(0.95,dt);}
-  const v=Math.hypot(P.vx,P.vy);if(v>MAXV){P.vx*=MAXV/v;P.vy*=MAXV/v;}
+  const boost=S.turbo?BOOST*3.2:BOOST,capV=S.turbo?MAXV*1.7:MAXV,boostTo=S.turbo?1900:900;
+  if(P.hook){const sp=Math.hypot(P.vx,P.vy);if(sp>20&&sp<boostTo){const k=1+boost*dt;P.vx*=k;P.vy*=k;}}
+  else{P.vx*=Math.pow(S.turbo?0.99:0.95,dt);}
+  const v=Math.hypot(P.vx,P.vy);if(v>capV){P.vx*=capV/v;P.vy*=capV/v;}
   P.x+=P.vx*dt;P.y+=P.vy*dt;
   if(P.hook){
     const h=P.hook,dx=P.x-h.x,dy=P.y-h.y,d=Math.hypot(dx,dy)||1;
@@ -699,7 +701,7 @@ function update(dt){
   }
   if(P.x>f.x&&P.x<f.x+f.w&&P.y>f.y-380&&P.y<f.y-10){win();return;}
   if(P.y>S.deathY&&!inZone){die();return;}
-  S.trail.push({x:P.x,y:P.y});if(S.trail.length>30)S.trail.shift();
+  S.trail.push({x:P.x,y:P.y});if(S.trail.length>(S.turbo?50:30))S.trail.shift();
   const tx=P.x-W*0.38+P.vx*0.12,ty=Math.min(P.y-H*0.55,S.deathY-H+80);
   S.camX+=(tx-S.camX)*Math.min(1,dt*5);S.camY+=(ty-S.camY)*Math.min(1,dt*4);
 }
@@ -1336,9 +1338,10 @@ function draw(){
   }
   if(S.state!=='dead'){
     const col=skinColor(skin(),S.t);
-    for(let i=1;i<S.trail.length;i++){const a=i/S.trail.length;ctx.globalAlpha=a*0.45;ctx.strokeStyle=col;ctx.lineWidth=a*3;
+    if(S.turbo){ctx.shadowColor='#ffe14d';ctx.shadowBlur=14;}
+    for(let i=1;i<S.trail.length;i++){const a=i/S.trail.length;ctx.globalAlpha=a*(S.turbo?0.8:0.45);ctx.strokeStyle=S.turbo?(i%2?'#ffe14d':col):col;ctx.lineWidth=a*(S.turbo?5:3);
       ctx.beginPath();ctx.moveTo(S.trail[i-1].x,S.trail[i-1].y);ctx.lineTo(S.trail[i].x,S.trail[i].y);ctx.stroke();}
-    ctx.globalAlpha=1;
+    ctx.globalAlpha=1;ctx.shadowBlur=0;
     drawStick();
   }
   if(S.cut)drawCutsceneFX();
@@ -1407,6 +1410,7 @@ function start(data){
   S.apocUnlocked=(data&&data.apocUnlocked)||loadS('hook-hero-apoc','0')==='1';
   S.apocLevel=Math.min(5,Math.max(1,(data&&data.apocLevel)||loadN('hook-hero-apoc-level',1)));
   S.apocDone=(data&&data.apocDone)||loadS('hook-hero-apoc-done','0')==='1';
+  S.turbo=loadS('hook-hero-turbo','0')==='1';
   S.map=(data&&data.map)||loadS('hook-hero-map','space');if(S.map!=='aqua'&&!(S.map==='apoc'&&S.apocUnlocked))S.map='space';
   applyMapUI();
   if(S.map==='aqua')loadAquaBuffer();
