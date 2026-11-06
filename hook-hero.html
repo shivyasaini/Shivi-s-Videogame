@@ -304,8 +304,8 @@ const SKINS=[
   {id:'royal',name:'Royal',secret:true,color:'#f3f0ff',head:'#ffd166',glow:'#ffd166',accs:['crown'],rope:{type:'sparkle',color:'#ffd166'}},
   {id:'rainbow',name:'Rainbow',secret:true,rainbow:true,color:'#ffffff',accs:['scarf'],rope:{type:'rainbow'}},
   {id:'spidey',name:'Spider-Man',secret:true,color:'#d8232a',head:'#d8232a',glow:'#ff5a5a',acc2:'#1c3fa3',accs:['spider_suit','web_shooters','spider_eyes','pants'],reach:1.45,trail:'web',rope:{type:'web',color:'#ffffff'}},
-  {id:'krishiv',name:'Krishiv',secret:true,immortal:true,letter:'K',color:'#2f6fe4',head:'#f1c9a5',hair:'#1b1b1f',glow:'#ffe14d',acc2:'#ffd166',accs:['cape','short_hair','headband','eyes'],eye:'#1b1b1f',rope:{type:'sparkle',color:'#ffd166'}},
-  {id:'shivya',name:'Shivya',secret:true,immortal:true,letter:'S',color:'#ff4fa3',head:'#f1c9a5',hair:'#2b1b17',glow:'#ffe14d',acc2:'#ffd166',accs:['cape','long_hair','eyes'],eye:'#1b1b1f',rope:{type:'sparkle',color:'#ffd166'}}
+  {id:'krishiv',name:'Krishiv',secret:true,hidden:true,immortal:true,letter:'K',color:'#2f6fe4',head:'#f1c9a5',hair:'#1b1b1f',glow:'#ffe14d',acc2:'#ffd166',accs:['cape','short_hair','headband','eyes'],eye:'#1b1b1f',rope:{type:'sparkle',color:'#ffd166'}},
+  {id:'shivya',name:'Shivya',secret:true,hidden:true,immortal:true,letter:'S',color:'#ff4fa3',head:'#f1c9a5',hair:'#2b1b17',glow:'#ffe14d',acc2:'#ffd166',accs:['cape','long_hair','eyes'],eye:'#1b1b1f',rope:{type:'sparkle',color:'#ffd166'}}
 ];
 // Aqua map skins: Diver is free and the default there. Shark and the secret skins can be worn on both maps.
 SKINS.push(
@@ -331,7 +331,7 @@ SKINS.push(
 for(const sk of SKINS)if(sk.id==='shark'||sk.secret)sk.map='both';
 const skinOnMap=sk=>sk.map==='both'||(sk.map||'space')===mapFamily();
 // Secret codes are stored as hashes only.
-const CODES={2918613270:'krishiv',1838101772:'shivya',3147944317:'spidey',3671575015:'slowz',2594681454:'turbo',704837868:'apoc',2033798216:'rainbow',3409002423:'royal',1310720977:'all',3490254649:'coins'};
+const CODES={1744386909:'krishiv',87170064:'shivya',3147944317:'spidey',3671575015:'slowz',2594681454:'turbo',704837868:'apoc',2033798216:'rainbow',3409002423:'royal',1310720977:'all',3490254649:'coins'};
 function hash(str){let h=5381;for(let i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))>>>0;return h;}
 
 let W=0,H=0,DPR=1,stars=[];
@@ -714,7 +714,7 @@ function buildShop(){
 function refreshShop(){
   for(const sk of SKINS){
     const c=cards[sk.id],owned=S.owned.includes(sk.id),on=wearing()===sk.id;
-    c.b.hidden=!skinOnMap(sk);
+    c.b.hidden=!skinOnMap(sk)||(sk.hidden&&!owned); // the super skins do not exist until their code is entered
     c.b.className='card'+(on?' on':owned?' owned':sk.secret?' secret':'');
     if(on)c.pr.textContent='Wearing';
     else if(owned)c.pr.textContent='Wear';
