@@ -519,10 +519,9 @@ const K_MEL=[76,0,79,0,83,0,79,0,76,0,74,0,71,0,74,0, 72,0,76,0,79,0,76,0,74,0,7
 const K_BASS=[40,36,43,38];
 function playStepClock(i,t){const bar=Math.floor(i/16),b=i%16;
   if(b%4===0)tick(t,b%8===0?0.07:0.05,b%8===0?2600:1700);
-  const m=K_MEL[i];if(m){tone(mf(m),t,0.55,'sine',0.11,M.delay,0.003);tone(mf(m+12),t,0.25,'sine',0.03,M.delay,0.003);}
+  const m=K_MEL[i];if(m)tone(mf(m),t,0.5,'sine',0.1,M.delay,0.003);
   if(b===0||b===8)tone(mf(K_BASS[bar]),t,0.5,'triangle',0.16,M.gain,0.01);
-  if(b===0)kick(t,0.18);
-  if(bar===3&&b===12)pop(t,1200,2400,0.04);}
+  if(b===0)kick(t,0.18);}
 // Dream Garden: 80 bpm harp arpeggios, soft pads and chimes
 const STEP_G=60/80/4;
 const G_ARP=[[60,64,67,72,76,79],[57,60,64,69,72,76],[53,57,60,65,69,72],[55,59,62,67,71,74]];
@@ -1486,7 +1485,7 @@ let clockScene=null,gardenScene=null;
 function drawClockBackdrop(){
   if(!clockScene){clockScene={gears:[],steam:[]};const F=['#48300f','#56391a','#3a240c','#60401a'];
     for(let i=0;i<10;i++)clockScene.gears.push({x0:Math.random(),y0:Math.random(),r:50+Math.random()*110,teeth:10+Math.floor(Math.random()*10),spd:(0.15+Math.random()*0.4)*(i%2?1:-1),par:0.08+Math.random()*0.3,fill:F[i%4],rim:'#8a6428'});
-    for(let i=0;i<16;i++)clockScene.steam.push({x:Math.random(),sp:0.06+Math.random()*0.08,ph:Math.random(),r:14+Math.random()*22});}
+    for(let i=0;i<6;i++)clockScene.steam.push({x:0.08+i*0.17+Math.random()*0.06,sp:0.14+Math.random()*0.08,ph:Math.random(),r:10+Math.random()*8});}
   const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#120a05');g.addColorStop(0.6,'#2a1808');g.addColorStop(1,'#5a2e0c');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
   const fg=ctx.createRadialGradient(W*0.5,H*1.05,0,W*0.5,H*1.05,H*0.85);fg.addColorStop(0,'rgba(255,140,30,'+(0.5+0.08*Math.sin(S.t*3)).toFixed(2)+')');fg.addColorStop(1,'rgba(255,100,20,0)');ctx.fillStyle=fg;ctx.fillRect(0,0,W,H);
   // riveted wall plates
@@ -1502,7 +1501,9 @@ function drawClockBackdrop(){
     ctx.strokeStyle='#8a6a3a';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(px,0);ctx.lineTo(bx,by);ctx.stroke();
     const dg=ctx.createRadialGradient(bx-8,by-8,2,bx,by,28);dg.addColorStop(0,'#d9b26a');dg.addColorStop(1,'#6a4418');ctx.fillStyle=dg;ctx.beginPath();ctx.arc(bx,by,28,0,6.283);ctx.fill();ctx.strokeStyle='#3a240c';ctx.lineWidth=3;ctx.stroke();}
   // steam from the vents below
-  for(const st of clockScene.steam){const tt=(S.t*st.sp+st.ph)%1,sx=(((st.x*W)-S.camX*0.2)%W+W)%W+Math.sin(tt*6+st.ph*6)*20,sy=H-tt*H*0.9,r=st.r*(0.5+tt*1.6);ctx.fillStyle='rgba(255,235,210,'+(0.2*(1-tt)).toFixed(2)+')';ctx.beginPath();ctx.arc(sx,sy,r,0,6.283);ctx.fill();}
+  for(const st of clockScene.steam){const vx=(((st.x*W)-S.camX*0.2)%W+W)%W;ctx.fillStyle='#3a240c';ctx.fillRect(vx-10,H-8,20,8);
+    for(let k=0;k<3;k++){const tt=(S.t*st.sp+st.ph+k*0.33)%1,sx=vx+Math.sin(tt*5+k*2)*(10+tt*30),sy=H-6-tt*H*0.42,r=st.r*(0.4+tt*1.4),al=0.16*(1-tt)*Math.min(1,tt*6);
+      const sg=ctx.createRadialGradient(sx,sy,0,sx,sy,r);sg.addColorStop(0,'rgba(255,240,220,'+al.toFixed(3)+')');sg.addColorStop(1,'rgba(255,240,220,0)');ctx.fillStyle=sg;ctx.beginPath();ctx.arc(sx,sy,r,0,6.283);ctx.fill();}}
   // embers drifting up
   for(const st of stars){if(st.par>0.5)continue;const sx=(((st.x*W)-S.camX*st.par)%W+W)%W,sy=(((st.y*H)-S.camY*st.par-S.t*(20+st.par*40))%H+H)%H;ctx.fillStyle='rgba(255,170,60,'+(0.3+0.4*Math.abs(Math.sin(S.t*2+st.ph))).toFixed(2)+')';ctx.fillRect(sx,sy,2,2);}
 }
