@@ -303,7 +303,9 @@ const SKINS=[
   {id:'viking',name:'Viking',price:250,color:'#d9a066',accs:['beard','viking_helmet'],acc2:'#8d99ae',rope:{type:'chain',color:'#6b6f7a',color2:'#c9ced8'}},
   {id:'royal',name:'Royal',secret:true,color:'#f3f0ff',head:'#ffd166',glow:'#ffd166',accs:['crown'],rope:{type:'sparkle',color:'#ffd166'}},
   {id:'rainbow',name:'Rainbow',secret:true,rainbow:true,color:'#ffffff',accs:['scarf'],rope:{type:'rainbow'}},
-  {id:'spidey',name:'Spider-Man',secret:true,color:'#d8232a',head:'#d8232a',glow:'#ff5a5a',acc2:'#1c3fa3',accs:['spider_suit','web_shooters','spider_eyes','pants'],reach:1.45,trail:'web',rope:{type:'web',color:'#ffffff'}}
+  {id:'spidey',name:'Spider-Man',secret:true,color:'#d8232a',head:'#d8232a',glow:'#ff5a5a',acc2:'#1c3fa3',accs:['spider_suit','web_shooters','spider_eyes','pants'],reach:1.45,trail:'web',rope:{type:'web',color:'#ffffff'}},
+  {id:'krishiv',name:'Krishiv',secret:true,immortal:true,letter:'K',color:'#2f6fe4',head:'#f1c9a5',hair:'#1b1b1f',glow:'#ffe14d',acc2:'#ffd166',accs:['cape','short_hair','headband','eyes'],eye:'#1b1b1f',rope:{type:'sparkle',color:'#ffd166'}},
+  {id:'shivya',name:'Shivya',secret:true,immortal:true,letter:'S',color:'#ff4fa3',head:'#f1c9a5',hair:'#2b1b17',glow:'#ffe14d',acc2:'#ffd166',accs:['cape','long_hair','eyes'],eye:'#1b1b1f',rope:{type:'sparkle',color:'#ffd166'}}
 ];
 // Aqua map skins: Diver is free and the default there. Shark and the secret skins can be worn on both maps.
 SKINS.push(
@@ -329,7 +331,7 @@ SKINS.push(
 for(const sk of SKINS)if(sk.id==='shark'||sk.secret)sk.map='both';
 const skinOnMap=sk=>sk.map==='both'||(sk.map||'space')===mapFamily();
 // Secret codes are stored as hashes only.
-const CODES={3147944317:'spidey',3671575015:'slowz',2594681454:'turbo',704837868:'apoc',2033798216:'rainbow',3409002423:'royal',1310720977:'all',3490254649:'coins'};
+const CODES={2918613270:'krishiv',1838101772:'shivya',3147944317:'spidey',3671575015:'slowz',2594681454:'turbo',704837868:'apoc',2033798216:'rainbow',3409002423:'royal',1310720977:'all',3490254649:'coins'};
 function hash(str){let h=5381;for(let i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))>>>0;return h;}
 
 let W=0,H=0,DPR=1,stars=[];
@@ -676,7 +678,13 @@ function win(){
   winsub.textContent=(S.map==='clock'?'Clockwork ':S.map==='garden'?'Garden ':'Level ')+curLevel()+' in '+S.grabs+(S.grabs===1?' grab':' grabs');
   if(S.map==='clock')S.clockLevel++;else if(S.map==='garden')S.gardenLevel++;else{S.level++;if(S.level>S.best)S.best=S.level;}save();
 }
+function rescue(){
+  P.y=Math.min(P.y,S.deathY-12);P.vy=-1050;P.vx=Math.max(P.vx,220);P.hook=null;S.suck=false;S.shake=5;
+  burst(P.x,P.y,'#ffe14d',30,260,0.8);burst(P.x,P.y,'#ffffff',12,160,0.5);flash("CAN'T DIE!",'gold');beep(880,0.12,'square',0.06,1320);setTimeout(()=>beep(1320,0.2,'square',0.06),110);
+  if(S.horde){S.horde.gap=3.0;}
+}
 function die(){
+  if(skin().immortal){rescue();return;}
   // dying anywhere on Dream Garden level 5 (and only level 5) drops you out of heaven onto Dead Earth
   if(S.map==='garden'&&S.gardenLevel===5&&!S.zombieDone){startFall();return;}
   S.state='dead';S.endAt=S.t;S.shake=12;P.hook=null;
@@ -823,7 +831,7 @@ function update(dt){
     if(Math.random()<0.6)S.parts.push({x:P.x+rnd(-8,8),y:P.y+rnd(-8,8),vx:dx/d*120,vy:dy/d*120,life:0.4,max:0.4,color:'#7bffb0',sz:2});
   }
   if(P.x>f.x&&P.x<f.x+f.w&&P.y>f.y-380&&P.y<f.y-10){win();return;}
-  if(S.map==='zombie'&&swingerCaught()){die();return;}
+  if(S.map==='zombie'&&!skin().immortal&&swingerCaught()){die();return;}
   if(P.y>S.deathY&&!inZone){const ps=S.portalSpot;if(ps&&Math.abs(P.x-ps.x)<ps.gap/2){startPortal(ps);return;}die();return;}
   S.trail.push({x:P.x,y:P.y});if(S.trail.length>(S.turbo||skin().trail?50:30))S.trail.shift();
   followCam(dt);
@@ -885,6 +893,8 @@ function figure(c,x,y,a,sk,mode,o){
   const inBody=fn=>{c.save();c.translate(x,y);c.rotate(a+Math.PI/2);fn();c.restore();};
   c.lineCap='round';c.lineJoin='round';
   if(sk.alpha)c.globalAlpha=sk.alpha;
+  if(sk.immortal){const pu=0.75+0.25*Math.sin(o.t*4),ag=c.createRadialGradient(x,y,4,x,y,30*pu);ag.addColorStop(0,'rgba(255,225,77,.55)');ag.addColorStop(0.6,'rgba(255,200,60,.22)');ag.addColorStop(1,'rgba(255,200,60,0)');c.fillStyle=ag;c.beginPath();c.arc(x,y,30*pu,0,6.283);c.fill();
+    c.strokeStyle='rgba(255,225,77,'+(0.5+0.3*Math.sin(o.t*6)).toFixed(2)+')';c.lineWidth=1.5;c.beginPath();c.arc(x,y,24+Math.sin(o.t*3)*2,0,6.283);c.stroke();}
   // ---- behind the body ----
   if(has('cape')){
     c.fillStyle=acc2;c.globalAlpha=(sk.alpha||1)*0.85;c.beginPath();
@@ -919,6 +929,7 @@ function figure(c,x,y,a,sk,mode,o){
   if(has('back_spikes')){inBody(()=>{c.fillStyle=acc2;for(const k of[-8,-3,2]){c.beginPath();c.moveTo(-1,k-3);c.lineTo(-7,k);c.lineTo(-1,k+3);c.closePath();c.fill();}});}
   if(has('backpack')){inBody(()=>{c.fillStyle=acc2;c.fillRect(-10,-10,7,16);c.fillStyle='rgba(10,9,32,.4)';c.fillRect(-9,-7,5,3);});}
   if(has('tank')){inBody(()=>{c.fillStyle=acc2;c.fillRect(-12,-11,7,19);c.fillStyle='rgba(255,255,255,.55)';c.fillRect(-11,-10,2,15);c.fillStyle='#6b6f8a';c.fillRect(-10,-14,3,3);});}
+  if(has('short_hair')){inHead(()=>{c.fillStyle=sk.hair||'#1b1b1f';c.beginPath();c.arc(0,-0.5,7.8,Math.PI*1.02,Math.PI*1.98);c.lineTo(5.5,-2.5);c.lineTo(2,-5);c.lineTo(-2,-3.5);c.lineTo(-6,-2.5);c.closePath();c.fill();});}
   if(has('long_hair')){c.strokeStyle=sk.hair||'#3b2a1a';c.lineWidth=3.5;
     for(let k=-1;k<=1;k++){c.beginPath();c.moveTo(hx-ux*2+px*k*3,hy-uy*2+py*k*3);
       c.quadraticCurveTo(hx+tx*12+px*(k*5+wave*0.5),hy+ty*12+py*(k*5+wave*0.5),hx+tx*24+px*(k*4-wave*0.4),hy+ty*24+py*(k*4-wave*0.4));c.stroke();}}
@@ -969,6 +980,7 @@ function figure(c,x,y,a,sk,mode,o){
   if(has('fish_stripes')){inBody(()=>{c.strokeStyle=acc2;c.lineWidth=3.5;for(const k of[3,-4,-11]){c.beginPath();c.moveTo(-4,-k);c.lineTo(4,-k);c.stroke();}});}
   if(has('trident')){inBody(()=>{c.strokeStyle='#ffd166';c.lineWidth=2.5;c.shadowColor='#ffd166';c.shadowBlur=8;c.beginPath();c.moveTo(11,16);c.lineTo(11,-16);
     c.moveTo(6,-11);c.lineTo(6,-20);c.moveTo(11,-16);c.lineTo(11,-23);c.moveTo(16,-11);c.lineTo(16,-20);c.moveTo(6,-11);c.lineTo(16,-11);c.stroke();c.shadowBlur=0;});}
+  if(sk.letter){inBody(()=>{c.fillStyle=acc2;c.font='bold 9px "Rubik Mono One",Impact,sans-serif';c.textAlign='center';c.textBaseline='middle';c.shadowColor=acc2;c.shadowBlur=6;c.fillText(sk.letter,0,0);c.shadowBlur=0;c.textAlign='start';c.textBaseline='alphabetic';});}
   if(has('sash')){inBody(()=>{c.strokeStyle=acc2;c.lineWidth=3;c.beginPath();c.moveTo(-4,-6);c.lineTo(4,9);c.stroke();});}
   if(has('scarf')){
     c.strokeStyle=acc2;c.lineWidth=3;c.beginPath();c.moveTo(sx+ux*3,sy+uy*3);
