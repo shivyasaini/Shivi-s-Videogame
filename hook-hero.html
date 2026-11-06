@@ -617,7 +617,11 @@ function genLevel(n,cnt){
   S.portalSpot=null;
   if(S.map==='space'||S.map==='aqua'){const a=S.anchors[Math.min(3,S.anchors.length-1)];S.portalSpot={x:a.x+rnd(-30,30),gap:S.map==='space'?66:60,to:S.map==='space'?'clock':'garden'};}
   // inside the machine every hook is a rivet on a turning gear
-  if(S.map==='clock')for(let i=0;i<S.anchors.length;i++){const a=S.anchors[i];a.gx=a.x;a.gy=a.y;a.gr=rnd(26,46);a.ga=rnd(0,6.28);a.gs=rnd(0.7,1.3)*(i%2?1:-1);a.teeth=8+Math.floor(a.gr/6);}
+  if(S.map==='clock'){
+    if(S.clockLevel>10){ // deep in the machine: the hooks are the bobs of huge pendulums, sweeping side to side
+      for(let i=0;i<S.anchors.length;i++){const a=S.anchors[i];a.pL=rnd(150,215);a.px=a.x;a.py=a.y-a.pL;a.amp=rnd(0.6,0.9);a.ps=rnd(1.1,1.7);a.pph=rnd(0,6.28);a.pa=0;}
+    }else for(let i=0;i<S.anchors.length;i++){const a=S.anchors[i];a.gx=a.x;a.gy=a.y;a.gr=rnd(26,46);a.ga=rnd(0,6.28);a.gs=rnd(0.7,1.3)*(i%2?1:-1);a.teeth=8+Math.floor(a.gr/6);}
+  }
 }
 function resetPlayer(){
   P.x=0;P.y=-26;P.vx=0;P.vy=0;P.hook=null;P.len=0;P.landed=false;
@@ -791,7 +795,7 @@ function update(dt){
   if(S.state==='fall'){updateFall(dt);return;}
   if(S.state==='rifle'){updateRifle(dt);return;}
   if(S.map==='zombie'&&S.horde&&(S.state==='play'||S.state==='ready'))updateHorde(dt);
-  if(S.map==='clock')for(const a of S.anchors)if(a.gr){a.ga+=a.gs*dt;a.x=a.gx+Math.cos(a.ga)*a.gr;a.y=a.gy+Math.sin(a.ga)*a.gr;}
+  if(S.map==='clock')for(const a of S.anchors){if(a.gr){a.ga+=a.gs*dt;a.x=a.gx+Math.cos(a.ga)*a.gr;a.y=a.gy+Math.sin(a.ga)*a.gr;}else if(a.pL){a.pa=a.amp*Math.sin(S.t*a.ps+a.pph);a.x=a.px+Math.sin(a.pa)*a.pL;a.y=a.py+Math.cos(a.pa)*a.pL;}}
   if(S.state==='dead'){if(S.t-S.endAt>0.7&&deadEl.hidden)deadEl.hidden=false;return;}
   if(S.state==='win'){if(S.t-S.endAt>0.6&&winEl.hidden){winEl.hidden=false;updateHud();}return;}
   S.nearest=findNearest();
@@ -1912,6 +1916,12 @@ function draw(){
     const held=a===P.hook;
     if(near||held){ctx.strokeStyle=held?'rgba(255,209,102,.9)':'rgba(255,209,102,.5)';ctx.lineWidth=2;ctx.setLineDash(near?[4,6]:[]);
       ctx.beginPath();ctx.arc(a.x,a.y,held?16:22+Math.sin(S.t*6)*3,0,6.283);ctx.stroke();ctx.setLineDash([]);}
+    if(S.map==='clock'&&a.pL){ // pendulum: ceiling bracket, rod, heavy brass bob
+      ctx.strokeStyle='#5a3a14';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(a.px,a.py);ctx.lineTo(a.x,a.y);ctx.stroke();ctx.strokeStyle='#c9a052';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(a.px,a.py);ctx.lineTo(a.x,a.y);ctx.stroke();
+      ctx.fillStyle='#3a240c';ctx.fillRect(a.px-14,a.py-10,28,12);ctx.fillStyle='#c9a052';ctx.beginPath();ctx.arc(a.px,a.py,4,0,6.283);ctx.fill();
+      const bg=ctx.createRadialGradient(a.x-6,a.y-6,2,a.x,a.y,17);bg.addColorStop(0,'#fff0c0');bg.addColorStop(0.5,'#d9b26a');bg.addColorStop(1,'#5a3a14');ctx.shadowColor='#ffe08a';ctx.shadowBlur=near||held?22:6;ctx.fillStyle=bg;ctx.beginPath();ctx.arc(a.x,a.y,16,0,6.283);ctx.fill();ctx.shadowBlur=0;
+      ctx.strokeStyle=near||held?'#ffd166':'#2a1808';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(a.x,a.y,16,0,6.283);ctx.stroke();
+      ctx.strokeStyle='#fff1c4';ctx.lineWidth=3;ctx.beginPath();ctx.arc(a.x,a.y+1,6,0,6.283);ctx.stroke();continue;}
     if(S.map==='clock'){
       if(a.gr){drawGear(a.gx,a.gy,a.gr,a.teeth||8,'#2a1808','#c9a052',a.ga);ctx.strokeStyle='#c9a052';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(a.gx,a.gy);ctx.lineTo(a.x,a.y);ctx.stroke();}
       ctx.shadowColor='#ffe08a';ctx.shadowBlur=near||held?22:10;ctx.fillStyle='#2a1808';ctx.beginPath();ctx.arc(a.x,a.y,9,0,6.283);ctx.fill();
