@@ -87,7 +87,12 @@ h1 span{display:block;color:var(--gold)}
 #code{flex:1;min-width:0;background:rgba(10,9,32,.6);border:1px solid var(--line);border-radius:4px;color:var(--fg);font:600 14px var(--body);letter-spacing:.08em;padding:9px 10px;text-transform:uppercase}
 #code::placeholder{color:var(--muted);text-transform:none;letter-spacing:0;font-weight:400}
 #turborow{display:none;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:10px 12px;border:1px solid var(--gold);border-radius:8px;background:rgba(255,225,77,.07)}
-#turborow[data-on="1"]{display:flex}
+#turborow[data-on="1"],#slowrow[data-on="1"]{display:flex}
+#slowrow{display:none;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding:10px 12px;border:1px solid #8fbf5a;border-radius:8px;background:rgba(143,191,90,.08)}
+#slowrow .tl{font:700 13px var(--body);letter-spacing:.1em;text-transform:uppercase;color:#8fbf5a}
+#slowrow .ts{display:block;font:400 12px var(--body);letter-spacing:0;text-transform:none;color:var(--muted);margin-top:2px}
+#slowrow .switch[aria-checked="true"]{background:rgba(143,191,90,.35);border-color:#8fbf5a;box-shadow:0 0 16px rgba(143,191,90,.45)}
+#slowrow .switch[aria-checked="true"] .knob{background:#8fbf5a}
 #turborow .tl{font:700 13px var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
 #turborow .ts{display:block;font:400 12px var(--body);letter-spacing:0;text-transform:none;color:var(--muted);margin-top:2px}
 .switch{position:relative;width:58px;height:30px;border-radius:999px;border:1px solid var(--line);background:rgba(10,9,32,.7);cursor:pointer;padding:0;flex:none;transition:background .2s,border-color .2s}
@@ -240,6 +245,10 @@ body[data-restored="1"] #skinsbtn{background:#ff2d95;border-color:#ff2d95;color:
           <div><span class="tl">&#9889; Super Swing</span><span class="ts">Max momentum. Flip it any time.</span></div>
           <button class="switch" id="turbo" type="button" role="switch" aria-checked="false" aria-label="Super Swing"><span class="knob"></span></button>
         </div>
+        <div id="slowrow">
+          <div><span class="tl">&#129503; Slow Zombies</span><span class="ts">Dead Earth only. The pack crawls after you.</span></div>
+          <button class="switch" id="slowsw" type="button" role="switch" aria-checked="false" aria-label="Slow Zombies"><span class="knob"></span></button>
+        </div>
         <p id="msg"></p>
         <div class="shopfoot">
           <p class="hint">Tap a skin to buy or wear it.</p>
@@ -267,7 +276,7 @@ const levelEl=$('level'),bestEl=$('best'),coinsEl=$('coins'),flashEl=$('flash');
 const titleEl=$('title'),winEl=$('win'),deadEl=$('dead'),shopEl=$('shop');
 const winsub=$('winsub'),deadsub=$('deadsub'),earnedEl=$('earned'),restoredEl=$('restored'),captionEl=$('caption');
 const soundBtn=$('sound'),musicBtn=$('music'),skinsBtn=$('skinsbtn'),ctl=$('ctl'),shopTitle=$('shoptitle'),aquaAudio=$('aquaAudio');
-const skinsGrid=$('skins'),shopCoins=$('shopcoins'),cheatForm=$('cheat'),codeIn=$('code'),msgEl=$('msg'),closeBtn=$('close'),turboRow=$('turborow'),turboSw=$('turbo'),turboBtn=$('turbobtn');
+const skinsGrid=$('skins'),shopCoins=$('shopcoins'),cheatForm=$('cheat'),codeIn=$('code'),msgEl=$('msg'),closeBtn=$('close'),turboRow=$('turborow'),turboSw=$('turbo'),turboBtn=$('turbobtn'),slowRow=$('slowrow'),slowSw=$('slowsw');
 
 // Tuning
 const G=1250, RANGE=430, MAXV=1400, BOOST=0.5, MAXLEN=340;
@@ -319,12 +328,12 @@ SKINS.push(
 for(const sk of SKINS)if(sk.id==='shark'||sk.secret)sk.map='both';
 const skinOnMap=sk=>sk.map==='both'||(sk.map||'space')===mapFamily();
 // Secret codes are stored as hashes only.
-const CODES={2594681454:'turbo',704837868:'apoc',2033798216:'rainbow',3409002423:'royal',1310720977:'all',3490254649:'coins'};
+const CODES={3671575015:'slowz',2594681454:'turbo',704837868:'apoc',2033798216:'rainbow',3409002423:'royal',1310720977:'all',3490254649:'coins'};
 function hash(str){let h=5381;for(let i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))>>>0;return h;}
 
 let W=0,H=0,DPR=1,stars=[];
 const S={state:'title',level:1,best:1,attempt:1,grabs:0,t:0,endAt:0,camX:0,camY:0,shake:0,parts:[],trail:[],hold:false,nearest:null,sound:true,
-  anchors:[],bumpers:[],coinsArr:[],start:null,finish:null,deathY:540,shownTitle:false,coins:0,owned:['classic'],skin:'classic',skinAqua:'diver',map:'space',shop:false,earned:0,apocUnlocked:false,apocLevel:1,apocDone:false,cut:null,turbo:false,turboUnlocked:false,skinClock:'gear',skinGarden:'fairy',clockUnlocked:false,gardenUnlocked:false,portal:null,portalSpot:null,clockLevel:1,gardenLevel:1,zombieUnlocked:false,horde:null,fall:null,rifle:null};
+  anchors:[],bumpers:[],coinsArr:[],start:null,finish:null,deathY:540,shownTitle:false,coins:0,owned:['classic'],skin:'classic',skinAqua:'diver',map:'space',shop:false,earned:0,apocUnlocked:false,apocLevel:1,apocDone:false,cut:null,turbo:false,turboUnlocked:false,skinClock:'gear',skinGarden:'fairy',clockUnlocked:false,gardenUnlocked:false,portal:null,portalSpot:null,clockLevel:1,gardenLevel:1,zombieUnlocked:false,horde:null,fall:null,rifle:null,slowZ:false,slowZUnlocked:false};
 const P={x:0,y:0,vx:0,vy:0,hook:null,len:0,legPh:0,landed:false};
 
 const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -333,7 +342,7 @@ function loadS(k,d){try{return localStorage.getItem(k)||d;}catch(e){return d;}}
 function save(){try{
   localStorage.setItem('hook-hero-level',String(S.level));localStorage.setItem('hook-hero-best',String(S.best));
   localStorage.setItem('hook-hero-coins',String(S.coins));localStorage.setItem('hook-hero-owned',S.owned.join(','));localStorage.setItem('hook-hero-skin',S.skin);
-  localStorage.setItem('hook-hero-skin-aqua',S.skinAqua);localStorage.setItem('hook-hero-map',S.map);localStorage.setItem('hook-hero-skin-clock',S.skinClock);localStorage.setItem('hook-hero-skin-garden',S.skinGarden);localStorage.setItem('hook-hero-clock',S.clockUnlocked?'1':'0');localStorage.setItem('hook-hero-garden',S.gardenUnlocked?'1':'0');localStorage.setItem('hook-hero-clock-level',String(S.clockLevel));localStorage.setItem('hook-hero-garden-level',String(S.gardenLevel));localStorage.setItem('hook-hero-zombie',S.zombieUnlocked?'1':'0');
+  localStorage.setItem('hook-hero-skin-aqua',S.skinAqua);localStorage.setItem('hook-hero-map',S.map);localStorage.setItem('hook-hero-skin-clock',S.skinClock);localStorage.setItem('hook-hero-skin-garden',S.skinGarden);localStorage.setItem('hook-hero-clock',S.clockUnlocked?'1':'0');localStorage.setItem('hook-hero-garden',S.gardenUnlocked?'1':'0');localStorage.setItem('hook-hero-clock-level',String(S.clockLevel));localStorage.setItem('hook-hero-garden-level',String(S.gardenLevel));localStorage.setItem('hook-hero-zombie',S.zombieUnlocked?'1':'0');localStorage.setItem('hook-hero-slowz',S.slowZ?'1':'0');localStorage.setItem('hook-hero-slowz-unlocked',S.slowZUnlocked?'1':'0');
   localStorage.setItem('hook-hero-apoc',S.apocUnlocked?'1':'0');localStorage.setItem('hook-hero-apoc-level',String(S.apocLevel));localStorage.setItem('hook-hero-apoc-done',S.apocDone?'1':'0');localStorage.setItem('hook-hero-turbo',S.turbo?'1':'0');localStorage.setItem('hook-hero-turbo-unlocked',S.turboUnlocked?'1':'0');
 }catch(e){}}
 // each map family remembers its own outfit
@@ -723,6 +732,7 @@ function enterCode(raw){
   if(!norm){setMsg('Type a code first.','bad');return;}
   const h=hash(norm),what=CODES[h];
   if(!what){setMsg('That code did nothing.','bad');beep(180,0.15,'sawtooth',0.04);return;}
+  if(what==='slowz'){const first=!S.slowZUnlocked;S.slowZUnlocked=true;S.slowZ=true;save();syncTurboUI();codeIn.value='';setMsg(first?'Slow Zombies unlocked! Use the switch to turn it on or off.':'Slow Zombies is on. Use the switch to turn it off.','ok');beep(240,0.3,'square',0.06);return;}
   if(what==='turbo'){const first=!S.turboUnlocked;S.turboUnlocked=true;S.turbo=true;save();syncTurboUI();codeIn.value='';setMsg(first?'Super Swing unlocked! Use the switch to turn it on or off.':'Super Swing is on. Use the switch to turn it off.','ok');beep(880,0.2,'square',0.06);setTimeout(()=>beep(1320,0.25,'square',0.06),120);return;}
   if(what==='apoc'){S.apocUnlocked=true;save();codeIn.value='';closeShop();setMap('apoc');flash('THE SKY CRACKS OPEN','coral');return;}
   if(what==='all'){for(const sk of SKINS)if(!S.owned.includes(sk.id))S.owned.push(sk.id);setMsg('Every skin unlocked.','ok');}
@@ -731,9 +741,11 @@ function enterCode(raw){
   beep(660,0.1,'square',0.06);setTimeout(()=>beep(990,0.1,'square',0.06),100);setTimeout(()=>beep(1320,0.2,'square',0.06),200);
   codeIn.value='';save();refreshShop();updateHud();
 }
-function syncTurboUI(){turboRow.dataset.on=S.turboUnlocked?'1':'0';turboSw.setAttribute('aria-checked',S.turbo?'true':'false');turboBtn.classList.toggle('show',S.turboUnlocked);turboBtn.setAttribute('aria-pressed',S.turbo?'true':'false');turboBtn.innerHTML='&#9889; Super: '+(S.turbo?'On':'Off');}
+function syncTurboUI(){slowRow.dataset.on=S.slowZUnlocked?'1':'0';slowSw.setAttribute('aria-checked',S.slowZ?'true':'false');turboRow.dataset.on=S.turboUnlocked?'1':'0';turboSw.setAttribute('aria-checked',S.turbo?'true':'false');turboBtn.classList.toggle('show',S.turboUnlocked);turboBtn.setAttribute('aria-pressed',S.turbo?'true':'false');turboBtn.innerHTML='&#9889; Super: '+(S.turbo?'On':'Off');}
 function setTurbo(on){S.turbo=!!on;save();syncTurboUI();flash(S.turbo?'SUPER SWING ON':'SUPER SWING OFF',S.turbo?'gold':'coral');beep(S.turbo?880:330,0.15,'square',0.06);}
 turboSw.addEventListener('click',()=>setTurbo(!S.turbo));
+function setSlowZ(on){S.slowZ=!!on;save();syncTurboUI();flash(S.slowZ?'ZOMBIES: SLOW':'ZOMBIES: HUNGRY',S.slowZ?'mint':'coral');beep(S.slowZ?240:520,0.15,'square',0.06);}
+slowSw.addEventListener('click',()=>setSlowZ(!S.slowZ));
 turboBtn.addEventListener('click',()=>setTurbo(!S.turbo));
 function openShop(){S.shop=true;shopEl.hidden=false;S.hold=false;release();setMsg('');refreshShop();}
 function applyMapUI(){
@@ -1553,7 +1565,7 @@ function makeHorde(x){const z=[];for(let i=0;i<110;i++)z.push({dx:rnd(0,1000),ph
   const sw=[];for(let k=0;k<7;k++)sw.push({k,ph:Math.random()*6,arm:k%2?1:-1,noLeg:k%3===0,alive:true,fallT:0,dx:0,dy:0,drip:Math.random()});
   return {x,speed:270,t:0,zombies:z,swingers:sw,groan:0,path:[],chaseT:0,gap:3.0,spd:0};}
 const SW_LEN=150,SW_VA={x:-200,y:-240}; // the dead hook behind the start where the pack waits
-const swDelay=k=>S.horde.gap+k*0.3;
+const swDelay=k=>S.horde.gap+(S.slowZ?2.5:0)+k*(S.slowZ?0.6:0.3);
 function swingerPose(k){
   const h=S.horde;if(!h)return null;const tq=h.chaseT-swDelay(k),idle={x:SW_VA.x+Math.sin(-0.3)*SW_LEN,y:SW_VA.y+Math.cos(-0.3)*SW_LEN};
   if(tq<-0.6||!h.path.length){const th=-0.5+0.45*Math.sin(S.t*2.4+k);return {x:SW_VA.x+Math.sin(th)*SW_LEN,y:SW_VA.y+Math.cos(th)*SW_LEN,ax:SW_VA.x,ay:SW_VA.y,ang:th,fly:false,active:false};}
@@ -1569,7 +1581,8 @@ function swingerPose(k){
 function swingerCaught(){const h=S.horde;if(!h)return false;const alive=h.swingers.filter(z=>z.alive);if(!alive.length)return false;
   if(h.gap<=0.08)return true;
   // or one of them is physically on you while you are slow: they do not hang around politely
-  if(Math.hypot(P.vx,P.vy)<300||P.landed)for(const z of alive){const ps=swingerPose(z.k);if(ps&&ps.active&&Math.hypot(ps.x-P.x,ps.y-P.y)<34)return true;}
+  // slow zombies only bite someone who has been standing still for a second
+  if(S.slowZ?(P.landed||(h.still||0)>1):Math.hypot(P.vx,P.vy)<300||P.landed)for(const z of alive){const ps=swingerPose(z.k);if(ps&&ps.active&&Math.hypot(ps.x-P.x,ps.y-P.y)<34)return true;}
   return false;}
 function drawSwingers(){
   const h=S.horde;if(!h||!h.swingers)return;
@@ -1604,12 +1617,12 @@ function drawSwingers(){
   }
 }
 function killSwinger(z){if(!z.alive)return;const ps=swingerPose(z.k);z.alive=false;z.fallT=0.001;z.dx=ps?ps.x:S.horde.x;z.dy=ps?ps.y:0;burst(z.dx,z.dy+20,'#c01818',14,160,0.7);}
-function updateHorde(dt){const h=S.horde;h.t+=dt;h.x+=(P.x-360-h.x)*Math.min(1,dt*0.9);
+function updateHorde(dt){const h=S.horde;h.t+=dt;h.x+=(P.x-(S.slowZ?700:360)-h.x)*Math.min(1,dt*(S.slowZ?0.3:0.9));
   // the swingers only move while you move: they retrace your exact path, a little closer each time
-  if(S.state==='play'){const sp=Math.hypot(P.vx,P.vy),moving=!!P.hook||sp>40;
+  if(S.state==='play'){const sp=Math.hypot(P.vx,P.vy),moving=!!P.hook||sp>40;h.still=moving?0:(h.still||0)+dt;
     if(moving){h.chaseT+=dt;h.path.push({x:P.x,y:P.y,ct:h.chaseT,hk:P.hook});if(h.path.length>1200)h.path.shift();
       // the gap closes while you are slow and holds (even widens a little) while you are fast
-      h.spd+=(sp-h.spd)*Math.min(1,dt*2);h.gap=h.spd>330?Math.min(3.0,h.gap+0.08*dt):Math.max(0,h.gap-0.7*dt);}}
+      h.spd+=(sp-h.spd)*Math.min(1,dt*2);h.gap=h.spd>330?Math.min(3.0,h.gap+0.08*dt):Math.max(0,h.gap-(S.slowZ?0.1:0.7)*dt);}}
   h.groan-=dt;if(h.groan<=0&&P.x-h.x<700){h.groan=rnd(1.2,2.5);beep(rnd(70,110),0.5,'sawtooth',0.03,50);}}
 function switchMapQuiet(m){S.map=m;applyMapUI();musicRestart();syncMusic();prepLevel();save();refreshShop();updateHud();}
 // --- fall from heaven ---
@@ -1636,7 +1649,7 @@ function drawFallFX(){const t=S.fall.t;if(t>=2.4)return;ctx.strokeStyle='rgba(25
   for(let i=0;i<6;i++){const x=(i*173+t*40)%W,y=((i*97-t*500)%(H+200)+(H+200))%(H+200)-100;drawCloud(x,y,160+i*20,0.55);}}
 // --- zombies ---
 function drawZombie(x,y,z,dying){
-  const s=z.sz,ph=S.t*4+z.ph,sh=Math.sin(ph);ctx.save();ctx.translate(x,y);
+  const s=z.sz,ph=S.t*(S.slowZ?1.6:4)+z.ph,sh=Math.sin(ph);ctx.save();ctx.translate(x,y);
   if(dying>0){ctx.rotate(-Math.min(1,dying/0.4)*Math.PI/2);ctx.translate(0,Math.min(1,dying/0.4)*4);}
   ctx.scale(s,s);ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=3;ctx.strokeStyle='#5f8f36';
   if(z.crawl){ctx.beginPath();ctx.moveTo(-14,-2);ctx.lineTo(4,-6);ctx.moveTo(4,-6);ctx.lineTo(14+sh*3,-2);ctx.moveTo(4,-6);ctx.lineTo(12-sh*3,0);ctx.stroke();
@@ -1720,10 +1733,11 @@ function startRifle(){
   S.horde.x=P.x-330;for(const z of S.horde.zombies)z.dx=rnd(0,700);
   setCaption('');flash('MADE IT','mint');
 }
-const RIFLE_CAPS=[[0.6,'There is a rifle leaning on the gate.'],[1.6,'Not today.'],[4.9,'Every last one of them.'],[6.4,''],[7.4,'Back up you go.'],[9.6,'']];
+const RIFLE_CAPS=[[0.3,'There is a rifle leaning on the gate.'],[1.6,'Not today.'],[4.9,'Every last one of them.'],[6.4,''],[7.4,'Back up you go.'],[9.6,'']];
 function updateRifle(dt){
   const r=S.rifle;r.t+=dt;const t=r.t,h=S.horde;
   apoc.flash=Math.max(0,apoc.flash-dt*1.6);
+  if(t<1.2){P.x+=((S.finish.x+52)-P.x)*Math.min(1,dt*4);P.legPh=(P.legPh||0)+dt*10;}
   let cap='';for(const c of RIFLE_CAPS)if(t>=c[0])cap=c[1];if(cap!==r.cap){r.cap=cap;setCaption(cap);}
   // the horde keeps shuffling closer until the shooting starts
   r.flash=Math.max(0,r.flash-dt*12);
@@ -1739,6 +1753,8 @@ function updateRifle(dt){
   // look back at the horde while shooting, then follow the hero up
   const tx=t<6.4?P.x-W*0.74:P.x-W*0.5,ty=Math.min(P.y-H*0.55,S.deathY-H+80);S.camX+=(tx-S.camX)*Math.min(1,dt*2.5);S.camY+=(ty-S.camY)*Math.min(1,dt*4);
 }
+function drawGateRifle(f){const x=f.x+34,y=f.y;ctx.save();ctx.translate(x,y);ctx.rotate(-0.95);ctx.fillStyle='#2a2a2a';ctx.fillRect(-4,-2,46,4);ctx.fillStyle='#5a3a1a';ctx.fillRect(-14,-3,14,7);ctx.fillRect(6,2,8,5);ctx.restore();
+  ctx.shadowColor='#c6ff5e';ctx.shadowBlur=10;ctx.fillStyle='rgba(198,255,94,.5)';ctx.beginPath();ctx.arc(x+8,y-22,3,0,6.283);ctx.fill();ctx.shadowBlur=0;}
 function drawRifle(){const f=S.rifle.flash;ctx.save();ctx.translate(P.x,P.y-8);ctx.rotate(-0.35);ctx.fillStyle='#2a2a2a';ctx.fillRect(-34,-2,40,4);ctx.fillStyle='#5a3a1a';ctx.fillRect(2,-3,12,7);ctx.fillRect(-14,2,8,5);
   if(f>0){ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(255,230,120,'+f.toFixed(2)+')';ctx.beginPath();ctx.moveTo(-34,0);ctx.lineTo(-52,-9);ctx.lineTo(-48,0);ctx.lineTo(-52,9);ctx.closePath();ctx.fill();}ctx.restore();}
 function drawBullets(){const r=S.rifle;ctx.strokeStyle='#ffe88a';ctx.lineWidth=2;ctx.shadowColor='#ffd166';ctx.shadowBlur=8;for(const b of r.bullets){ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-b.vx*0.012,b.y-b.vy*0.012);ctx.stroke();}ctx.shadowBlur=0;}
@@ -1875,6 +1891,7 @@ function draw(){
   if(!P.hook&&S.state!=='dead'&&S.state!=='win'&&S.nearest){
     ctx.strokeStyle='rgba(255,209,102,.25)';ctx.lineWidth=1;ctx.setLineDash([2,6]);ctx.beginPath();ctx.moveTo(P.x,P.y);ctx.lineTo(S.nearest.x,S.nearest.y);ctx.stroke();ctx.setLineDash([]);
   }
+  if(S.map==='zombie'&&!(S.state==='rifle'&&S.rifle.t>1.2))drawGateRifle(S.finish);
   if(S.map==='zombie')drawSwingers();
   if(S.state!=='dead'){
     const col=skinColor(skin(),S.t);
@@ -1958,7 +1975,8 @@ function start(data){
   S.apocUnlocked=(data&&data.apocUnlocked)||loadS('hook-hero-apoc','0')==='1';
   S.apocLevel=Math.min(5,Math.max(1,(data&&data.apocLevel)||loadN('hook-hero-apoc-level',1)));
   S.apocDone=(data&&data.apocDone)||loadS('hook-hero-apoc-done','0')==='1';
-  S.turboUnlocked=loadS('hook-hero-turbo-unlocked','0')==='1';S.turbo=S.turboUnlocked&&loadS('hook-hero-turbo','0')==='1';syncTurboUI();
+  S.turboUnlocked=loadS('hook-hero-turbo-unlocked','0')==='1';S.turbo=S.turboUnlocked&&loadS('hook-hero-turbo','0')==='1';
+  S.slowZUnlocked=loadS('hook-hero-slowz-unlocked','0')==='1';S.slowZ=S.slowZUnlocked&&loadS('hook-hero-slowz','0')==='1';syncTurboUI();
   S.map=(data&&data.map)||loadS('hook-hero-map','space');if(!(S.map==='aqua'||(S.map==='apoc'&&S.apocUnlocked)||(S.map==='clock'&&S.clockUnlocked)||(S.map==='garden'&&S.gardenUnlocked)||(S.map==='zombie'&&S.zombieUnlocked)))S.map='space';
   applyMapUI();
   if(S.map==='aqua')loadAquaBuffer();
