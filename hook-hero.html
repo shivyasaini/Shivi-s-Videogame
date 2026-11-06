@@ -436,7 +436,11 @@ function beep(freq,dur,type,vol,slide){
 }
 
 // ---- Music: laid-back loop, 92 bpm, Cmaj7 - Am7 - Fmaj7 - G7, soft pads, a wandering lead with echo ----
-const M={on:true,playing:false,step:0,loop:0,next:0,timer:null,gain:null,delay:null,noise:null};
+const M={on:true,playing:false,step:0,loop:0,next:0,timer:null,gain:null,delay:null,noise:null,vDry:null,vWet:null};
+// every note goes through the current track's voice bus; musicRestart fades that bus out and opens a new one
+const vout=dest=>dest===M.delay?(M.vWet||dest):(M.vDry||dest);
+function newVoices(){const old=[M.vDry,M.vWet];M.vDry=AC.createGain();M.vDry.connect(M.gain);M.vWet=AC.createGain();M.vWet.connect(M.delay);
+  for(const o of old)if(o){o.gain.cancelScheduledValues(AC.currentTime);o.gain.setTargetAtTime(0,AC.currentTime,0.04);setTimeout(()=>{try{o.disconnect();}catch(e){}},700);}}
 const BPM=92, STEP=60/BPM/2;
 const CHORDS=[[60,64,67,71],[57,60,64,67],[53,57,60,64],[55,59,62,65]];
 const BASSN=[36,33,41,43];
@@ -445,12 +449,12 @@ const LEAD_B=[79,0,83,0,84,0,0,83, 76,0,79,0,81,0,79,0, 72,0,76,0,77,0,0,76, 74,
 const mf=m=>440*Math.pow(2,(m-69)/12);
 function tone(freq,t,dur,type,vol,dest,att){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(freq,t);
   g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+(att||0.01));g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-  o.connect(g);g.connect(dest);o.start(t);o.stop(t+dur+0.03);}
+  o.connect(g);g.connect(vout(dest));o.start(t);o.stop(t+dur+0.03);}
 function noiseBuf(){if(!M.noise){const b=AC.createBuffer(1,AC.sampleRate*0.2,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;M.noise=b;}return M.noise;}
 function tick(t,vol,hz){const src=AC.createBufferSource();src.buffer=noiseBuf();const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=hz;f.Q.value=1.2;
-  const g=AC.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0001,t+0.08);src.connect(f);f.connect(g);g.connect(M.gain);src.start(t);src.stop(t+0.1);}
+  const g=AC.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0001,t+0.08);src.connect(f);f.connect(g);g.connect(vout(M.gain));src.start(t);src.stop(t+0.1);}
 function kick(t,vol){const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(42,t+0.14);
-  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0001,t+0.22);o.connect(g);g.connect(M.gain);o.start(t);o.stop(t+0.25);}
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0001,t+0.22);o.connect(g);g.connect(vout(M.gain));o.start(t);o.stop(t+0.25);}
 function playStep(i,t){
   const bar=Math.floor(i/8),beat=i%8;
   if(beat===0){for(const n of CHORDS[bar])tone(mf(n),t,STEP*7.6,'triangle',0.055,M.gain,0.35);}
@@ -470,7 +474,7 @@ const A_LEAD=[72,0,76,0,79,0,76,0,72,0,0,74,0,76,0,0, 76,0,0,72,0,69,0,0,67,0,69
 const A_LEAD2=[79,0,76,0,72,0,76,0,79,0,0,81,0,79,0,0, 76,0,0,79,0,76,0,0,72,0,69,0,72,0,0,0, 77,0,74,0,77,0,81,0,84,0,0,81,0,77,0,0, 79,0,0,81,0,79,0,0,77,0,74,0,72,0,0,0];
 function pluck(freq,t,vol,dest){tone(freq,t,0.22,'triangle',vol,dest,0.005);tone(freq/2,t,0.18,'sine',vol*0.5,dest,0.005);}
 function pop(t,f0,f1,vol){const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+0.12);
-  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0001,t+0.16);o.connect(g);g.connect(M.gain);o.start(t);o.stop(t+0.18);}
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0001,t+0.16);o.connect(g);g.connect(vout(M.gain));o.start(t);o.stop(t+0.18);}
 function playStepAqua(i,t){
   const bar=Math.floor(i/16),b=i%16;
   if(b===2||b===6||b===10||b===14){for(const n of A_CHORDS[bar])tone(mf(n),t,0.16,'sine',0.045,M.gain,0.005);}
@@ -560,14 +564,14 @@ function trackInfo(){
   if(S.map==='apoc')return {step:STEP_C,len:64,play:playStepCyber,swing:0};
   return {step:STEP,len:32,play:playStep,swing:0};
 }
-function musicTick(){if(S.map==='aqua'&&aquaUsable()){M.next=AC.currentTime;return;}const tr=trackInfo();while(M.next<AC.currentTime+0.4){const sw=(M.step%2===1)?tr.step*tr.swing:0;tr.play(M.step,M.next+sw);M.step++;if(M.step>=tr.len){M.step=0;M.loop++;}M.next+=tr.step;}}
-function musicRestart(){if(M.playing){M.step=0;M.loop=0;M.next=AC.currentTime+0.15;}}
+function musicTick(){if(S.map==='aqua'&&aquaUsable()){M.next=AC.currentTime;return;}if(M.next<AC.currentTime-0.3)M.next=AC.currentTime+0.05;const tr=trackInfo();while(M.next<AC.currentTime+0.4){const sw=(M.step%2===1)?tr.step*tr.swing:0;tr.play(M.step,M.next+sw);M.step++;if(M.step>=tr.len){M.step=0;M.loop++;}M.next+=tr.step;}}
+function musicRestart(){if(M.playing){M.step=0;M.loop=0;M.next=AC.currentTime+0.15;newVoices();}}
 // Aqua map plays the downloaded song (aqua-theme.mp3); the synth track is only a fallback if the file can't load
 let aquaOk=true,started=false;
 aquaAudio.addEventListener('error',()=>{aquaOk=false;});
 // Seamless loop: decode the song, trim the silence at both ends, then play it as overlapping
 // segments that crossfade into each other, so the end melts into the start with no gap.
-let aquaBuf=null,aquaLoading=false,aquaGain=null,aquaTimer=null,aquaNext=0,loopA=0,loopB=0;
+let aquaBuf=null,aquaLoading=false,aquaGain=null,aquaTimer=null,aquaNext=0,loopA=0,loopB=0,aquaSrcs=[];
 const FADE=1.6,AQUA_VOL=0.55;
 function loadAquaBuffer(){
   if(aquaBuf!==null||aquaLoading)return;aquaLoading=true;
@@ -587,7 +591,7 @@ function loadAquaBuffer(){
 function aquaSegment(t0){
   const src=AC.createBufferSource(),g=AC.createGain(),dur=loopB-loopA;src.buffer=aquaBuf;src.connect(g);g.connect(aquaGain);
   g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(1,t0+FADE);g.gain.setValueAtTime(1,t0+dur-FADE);g.gain.linearRampToValueAtTime(0,t0+dur);
-  src.start(t0,loopA,dur);src.stop(t0+dur+0.05);
+  src.start(t0,loopA,dur);src.stop(t0+dur+0.05);aquaSrcs.push(src);src.onended=()=>{const i=aquaSrcs.indexOf(src);if(i>=0)aquaSrcs.splice(i,1);};
   return t0+dur-FADE;
 }
 function aquaTick(){while(aquaNext<AC.currentTime+3)aquaNext=aquaSegment(aquaNext);}
@@ -602,6 +606,7 @@ function syncMusic(){
   }
   if(!aquaGain){aquaGain=AC.createGain();aquaGain.gain.value=0;aquaGain.connect(AC.destination);}
   if(want&&!aquaTimer){aquaNext=AC.currentTime+0.05;aquaTimer=setInterval(aquaTick,500);aquaTick();}
+  if(!want&&aquaTimer){clearInterval(aquaTimer);aquaTimer=null;const t=AC.currentTime+0.3;for(const src of aquaSrcs){try{src.stop(t);}catch(e){}}aquaSrcs=[];}
   aquaGain.gain.cancelScheduledValues(AC.currentTime);aquaGain.gain.setTargetAtTime(want?AQUA_VOL:0,AC.currentTime,0.12);
 }
 function musicStart(){
@@ -611,7 +616,7 @@ function musicStart(){
   const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3800;
   M.gain.connect(lp);lp.connect(AC.destination);
   const d=AC.createDelay(1);d.delayTime.value=STEP*1.5;const fb=AC.createGain();fb.gain.value=0.32;const wet=AC.createGain();wet.gain.value=0.45;
-  M.delay=AC.createGain();M.delay.connect(M.gain);M.delay.connect(d);d.connect(fb);fb.connect(d);d.connect(wet);wet.connect(M.gain);
+  M.delay=AC.createGain();M.delay.connect(M.gain);M.delay.connect(d);d.connect(fb);fb.connect(d);d.connect(wet);wet.connect(M.gain);newVoices();
   M.next=AC.currentTime+0.05;M.step=0;M.timer=setInterval(musicTick,100);M.playing=true;
   started=true;syncMusic();
 }
@@ -1710,6 +1715,16 @@ function drawHorseKnight(x,y,dir,col,ph){
   ctx.strokeStyle='#e8dcb8';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(2,-36);ctx.lineTo(44,-30);ctx.stroke();ctx.fillStyle='#c0392b';ctx.beginPath();ctx.arc(8,-35,3,0,6.283);ctx.fill();
   ctx.restore();
 }
+function drawKnight(x,y,dir,ph,marching,plume){
+  const sw=marching?Math.sin(S.t*6+ph)*4:0;ctx.save();ctx.translate(x,y);ctx.scale(dir,1);ctx.lineCap='round';
+  ctx.strokeStyle='#c9ced6';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(sw,0);ctx.moveTo(0,-10);ctx.lineTo(-sw,0);ctx.stroke();
+  ctx.fillStyle='#aab3bd';ctx.beginPath();ctx.moveTo(-5,-26);ctx.lineTo(5,-26);ctx.lineTo(6,-10);ctx.lineTo(-6,-10);ctx.closePath();ctx.fill();ctx.fillStyle='#c0392b';ctx.fillRect(-2,-23,4,9);
+  ctx.strokeStyle='#c9ced6';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-4,-24);ctx.lineTo(-10,-14);ctx.moveTo(4,-24);ctx.lineTo(9,-16);ctx.stroke();
+  ctx.fillStyle='#c9ced6';ctx.beginPath();ctx.arc(0,-31,5.5,0,6.283);ctx.fill();ctx.fillStyle='#2a2a3a';ctx.fillRect(-4,-32,8,2);ctx.fillStyle=plume||'#c0392b';ctx.beginPath();ctx.moveTo(-1,-37);ctx.quadraticCurveTo(-6,-44,-10,-40);ctx.quadraticCurveTo(-5,-40,-1,-34);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#2f6fe4';ctx.beginPath();ctx.moveTo(-14,-20);ctx.lineTo(-6,-20);ctx.lineTo(-6,-10);ctx.lineTo(-10,-7);ctx.lineTo(-14,-10);ctx.closePath();ctx.fill();ctx.strokeStyle='#ffd166';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(-10,-19);ctx.lineTo(-10,-9);ctx.moveTo(-13,-15);ctx.lineTo(-7,-15);ctx.stroke();
+  ctx.strokeStyle='#e8ecf2';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(9,-16);ctx.lineTo(11,-40);ctx.stroke();ctx.strokeStyle='#ffd166';ctx.beginPath();ctx.moveTo(6,-19);ctx.lineTo(13,-19);ctx.stroke();
+  ctx.restore();
+}
 function drawPeasant(x,y,col,ph,dir){const sw=Math.sin(S.t*6+ph)*4;ctx.strokeStyle=col;ctx.lineWidth=2.5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,y-24);ctx.lineTo(x,y-10);ctx.moveTo(x,y-10);ctx.lineTo(x+sw,y);ctx.moveTo(x,y-10);ctx.lineTo(x-sw,y);ctx.moveTo(x,y-20);ctx.lineTo(x+dir*7,y-14);ctx.moveTo(x,y-20);ctx.lineTo(x-dir*5,y-13);ctx.stroke();ctx.fillStyle='#f1c9a5';ctx.beginPath();ctx.arc(x,y-28,4,0,6.283);ctx.fill();ctx.fillStyle='#8a5a2a';ctx.beginPath();ctx.arc(x,y-30,4.2,Math.PI,0);ctx.fill();}
 function drawCastleBackdrop(){
   if(!castleScene){castleScene={clouds:[],birds:[],arrows:[],last:S.t,boulder:null,cat:0,dragon:{x:-0.2,dir:1,y:0.18}};
@@ -1775,6 +1790,10 @@ function drawCastleGround(){
     for(let k=0;k<12;k++){const px=x+120+k*125+Math.sin(S.t*0.4+k*1.7)*70,dir=Math.cos(S.t*0.4+k*1.7)>0?1:-1;drawPeasant(px,y0+4,['#8a5a2a','#5a7a3a','#7a3a5a','#3a5a7a','#a0703a','#c0392b','#2f6fe4','#6a2c91'][k%8],k,dir);}
     for(const gx of [x+60,x+1480]){ctx.strokeStyle='#c9ced6';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(gx,y0-26);ctx.lineTo(gx,y0-8);ctx.moveTo(gx,y0-8);ctx.lineTo(gx-4,y0+2);ctx.moveTo(gx,y0-8);ctx.lineTo(gx+4,y0+2);ctx.stroke();ctx.fillStyle='#c9ced6';ctx.beginPath();ctx.arc(gx,y0-31,4.5,0,6.283);ctx.fill();ctx.fillStyle='#c0392b';ctx.fillRect(gx-1.5,y0-38,3,7);
       ctx.strokeStyle='#8a5a2a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(gx+7,y0+2);ctx.lineTo(gx+7,y0-48);ctx.stroke();ctx.fillStyle='#c9ced6';ctx.beginPath();ctx.moveTo(gx+7,y0-56);ctx.lineTo(gx+3,y0-46);ctx.lineTo(gx+11,y0-46);ctx.closePath();ctx.fill();}
+    // knights in full armour: a marching patrol, sentries at the chapel and tavern, a pair by the joust
+    {const mx=x+300+((S.t*28)%1500);for(let k=0;k<4;k++)drawKnight(mx-k*26,y0+3,1,k,true,k%2?'#c0392b':'#2f6fe4');}
+    drawKnight(x+215,y0+3,1,0,false,'#ffd166');drawKnight(x+305,y0+3,-1,1,false,'#ffd166');drawKnight(x+590,y0+3,1,2,false);drawKnight(x+690,y0+3,-1,3,false);
+    drawKnight(x+1300-240,y0+3,1,4,false,'#c0392b');drawKnight(x+1300+240,y0+3,-1,5,false,'#2f6fe4');
     // sheep by the fence
     for(let k=0;k<5;k++){const sx2=x+1150+k*22+Math.sin(S.t*0.3+k)*4,sy2=y0-2;ctx.fillStyle='#f4f1ea';ctx.beginPath();ctx.ellipse(sx2,sy2-6,8,5.5,0,0,6.283);ctx.fill();ctx.fillStyle='#2a2a2a';ctx.beginPath();ctx.arc(sx2+7,sy2-7,2.8,0,6.283);ctx.fill();ctx.strokeStyle='#2a2a2a';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(sx2-4,sy2-1);ctx.lineTo(sx2-4,sy2+3);ctx.moveTo(sx2+4,sy2-1);ctx.lineTo(sx2+4,sy2+3);ctx.stroke();}
     ctx.strokeStyle='#8a5a2a';ctx.lineWidth=2;for(let fx=x+1120;fx<x+1280;fx+=20){ctx.beginPath();ctx.moveTo(fx,y0+2);ctx.lineTo(fx,y0-14);ctx.stroke();}ctx.beginPath();ctx.moveTo(x+1120,y0-10);ctx.lineTo(x+1280,y0-10);ctx.moveTo(x+1120,y0-4);ctx.lineTo(x+1280,y0-4);ctx.stroke();
