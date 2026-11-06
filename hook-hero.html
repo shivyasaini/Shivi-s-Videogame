@@ -1566,7 +1566,11 @@ function swingerPose(k){
   return {x,y,ax:null,ay:null,ang:S.t*6+k,fly:true,active:true};
 }
 // they grab you only if you are slow or standing: fly through fast and they miss
-function swingerCaught(){const h=S.horde;return !!h&&h.gap<=0.08&&h.swingers.some(z=>z.alive);}
+function swingerCaught(){const h=S.horde;if(!h)return false;const alive=h.swingers.filter(z=>z.alive);if(!alive.length)return false;
+  if(h.gap<=0.08)return true;
+  // or one of them is physically on you while you are slow: they do not hang around politely
+  if(Math.hypot(P.vx,P.vy)<300||P.landed)for(const z of alive){const ps=swingerPose(z.k);if(ps&&ps.active&&Math.hypot(ps.x-P.x,ps.y-P.y)<34)return true;}
+  return false;}
 function drawSwingers(){
   const h=S.horde;if(!h||!h.swingers)return;
   ctx.strokeStyle='#4a4a3a';ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(SW_VA.x,SW_VA.y,7,0,6.283);ctx.stroke();ctx.fillStyle='#3a3a2c';ctx.fillRect(SW_VA.x-4,SW_VA.y-13,8,6);
@@ -1605,7 +1609,7 @@ function updateHorde(dt){const h=S.horde;h.t+=dt;h.x+=(P.x-360-h.x)*Math.min(1,d
   if(S.state==='play'){const sp=Math.hypot(P.vx,P.vy),moving=!!P.hook||sp>40;
     if(moving){h.chaseT+=dt;h.path.push({x:P.x,y:P.y,ct:h.chaseT,hk:P.hook});if(h.path.length>1200)h.path.shift();
       // the gap closes while you are slow and holds (even widens a little) while you are fast
-      h.spd+=(sp-h.spd)*Math.min(1,dt*2);h.gap=h.spd>330?Math.min(3.0,h.gap+0.08*dt):Math.max(0,h.gap-0.35*dt);}}
+      h.spd+=(sp-h.spd)*Math.min(1,dt*2);h.gap=h.spd>330?Math.min(3.0,h.gap+0.08*dt):Math.max(0,h.gap-0.7*dt);}}
   h.groan-=dt;if(h.groan<=0&&P.x-h.x<700){h.groan=rnd(1.2,2.5);beep(rnd(70,110),0.5,'sawtooth',0.03,50);}}
 function switchMapQuiet(m){S.map=m;applyMapUI();musicRestart();syncMusic();prepLevel();save();refreshShop();updateHud();}
 // --- fall from heaven ---
