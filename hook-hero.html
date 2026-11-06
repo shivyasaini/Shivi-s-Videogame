@@ -303,7 +303,7 @@ const SKINS=[
   {id:'viking',name:'Viking',price:250,color:'#d9a066',accs:['beard','viking_helmet'],acc2:'#8d99ae',rope:{type:'chain',color:'#6b6f7a',color2:'#c9ced8'}},
   {id:'royal',name:'Royal',secret:true,color:'#f3f0ff',head:'#ffd166',glow:'#ffd166',accs:['crown'],rope:{type:'sparkle',color:'#ffd166'}},
   {id:'rainbow',name:'Rainbow',secret:true,rainbow:true,color:'#ffffff',accs:['scarf'],rope:{type:'rainbow'}},
-  {id:'spidey',name:'Spider-Man',secret:true,color:'#d8232a',head:'#d8232a',glow:'#ff5a5a',acc2:'#1c3fa3',accs:['spider_suit','web_shooters','spider_eyes','pants'],rope:{type:'web',color:'#ffffff'}}
+  {id:'spidey',name:'Spider-Man',secret:true,color:'#d8232a',head:'#d8232a',glow:'#ff5a5a',acc2:'#1c3fa3',accs:['spider_suit','web_shooters','spider_eyes','pants'],reach:1.45,trail:'web',rope:{type:'web',color:'#ffffff'}}
 ];
 // Aqua map skins: Diver is free and the default there. Shark and the secret skins can be worn on both maps.
 SKINS.push(
@@ -641,14 +641,14 @@ function burst(x,y,color,n,speed,life){
 function flash(text,cls){flashEl.textContent=text;flashEl.className='';void flashEl.offsetWidth;flashEl.className='go '+cls;}
 
 function findNearest(){
-  let best=null,bd=RANGE;
+  let best=null,bd=RANGE*(skin().reach||1);
   for(const a of S.anchors){const d=Math.hypot(a.x-P.x,a.y-P.y);if(d<bd){bd=d;best=a;}}
   return best;
 }
 function tryGrab(){
   if(P.hook||S.suck)return;
   const a=findNearest();if(!a)return;
-  P.hook=a;P.len=Math.min(MAXLEN,Math.hypot(a.x-P.x,a.y-P.y));S.grabs++;
+  P.hook=a;P.len=Math.min(MAXLEN*(skin().reach||1),Math.hypot(a.x-P.x,a.y-P.y));S.grabs++;
   if((skin().accs||[]).indexOf('web_shooters')>=0){burst(a.x,a.y,'#ffffff',10,140,0.35);beep(2200,0.06,'square',0.04,500);beep(900,0.04,'triangle',0.03,300);return;}
   burst(a.x,a.y,'#ffd166',8,120,0.4);
   beep(520,0.07,'square',0.05,780);
@@ -825,7 +825,7 @@ function update(dt){
   if(P.x>f.x&&P.x<f.x+f.w&&P.y>f.y-380&&P.y<f.y-10){win();return;}
   if(S.map==='zombie'&&swingerCaught()){die();return;}
   if(P.y>S.deathY&&!inZone){const ps=S.portalSpot;if(ps&&Math.abs(P.x-ps.x)<ps.gap/2){startPortal(ps);return;}die();return;}
-  S.trail.push({x:P.x,y:P.y});if(S.trail.length>(S.turbo?50:30))S.trail.shift();
+  S.trail.push({x:P.x,y:P.y});if(S.trail.length>(S.turbo||skin().trail?50:30))S.trail.shift();
   followCam(dt);
 }
 function followCam(dt){const tx=P.x-W*(S.map==='zombie'?0.52:0.38)+P.vx*0.12,ty=Math.min(P.y-H*0.55,S.deathY-H+80);S.camX+=(tx-S.camX)*Math.min(1,dt*5);S.camY+=(ty-S.camY)*Math.min(1,dt*4);}
@@ -1911,6 +1911,13 @@ function draw(){
   if(S.state!=='dead'){
     const col=skinColor(skin(),S.t);
     if(S.turbo){ctx.shadowColor='#ffe14d';ctx.shadowBlur=14;}
+    if(skin().trail==='web'){
+      for(let i=1;i<S.trail.length;i++){const a=i/S.trail.length,p0=S.trail[i-1],p1=S.trail[i],dx=p1.x-p0.x,dy=p1.y-p0.y,d=Math.hypot(dx,dy)||1,nx=-dy/d*3.5,ny=dx/d*3.5;
+        ctx.globalAlpha=a*0.7;ctx.lineWidth=a*3;ctx.strokeStyle='#d8232a';ctx.beginPath();ctx.moveTo(p0.x+nx,p0.y+ny);ctx.lineTo(p1.x+nx,p1.y+ny);ctx.stroke();
+        ctx.strokeStyle='#1c3fa3';ctx.beginPath();ctx.moveTo(p0.x-nx,p0.y-ny);ctx.lineTo(p1.x-nx,p1.y-ny);ctx.stroke();
+        ctx.globalAlpha=a*0.9;ctx.strokeStyle='#ffffff';ctx.lineWidth=1.2;ctx.setLineDash([3,5]);ctx.beginPath();ctx.moveTo(p0.x,p0.y);ctx.lineTo(p1.x,p1.y);ctx.stroke();ctx.setLineDash([]);
+        if(i%6===0){ctx.fillStyle='rgba(255,255,255,.8)';for(let k=0;k<5;k++){const an=k/5*6.283;ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.lineTo(p1.x+Math.cos(an)*4,p1.y+Math.sin(an)*4);ctx.lineWidth=1;ctx.strokeStyle='rgba(255,255,255,.7)';ctx.stroke();}}}
+    }else
     for(let i=1;i<S.trail.length;i++){const a=i/S.trail.length;ctx.globalAlpha=a*(S.turbo?0.8:0.45);ctx.strokeStyle=S.turbo?(i%2?'#ffe14d':col):col;ctx.lineWidth=a*(S.turbo?5:3);
       ctx.beginPath();ctx.moveTo(S.trail[i-1].x,S.trail[i-1].y);ctx.lineTo(S.trail[i].x,S.trail[i].y);ctx.stroke();}
     ctx.globalAlpha=1;ctx.shadowBlur=0;
