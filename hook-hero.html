@@ -666,8 +666,8 @@ function win(){
   if(S.map==='clock')S.clockLevel++;else if(S.map==='garden')S.gardenLevel++;else{S.level++;if(S.level>S.best)S.best=S.level;}save();
 }
 function die(){
-  // dying on Dream Garden level 5 or later drops you out of heaven onto Dead Earth
-  if(S.map==='garden'&&S.gardenLevel>=5){startFall();return;}
+  // dying anywhere on Dream Garden level 5 (and only level 5) drops you out of heaven onto Dead Earth
+  if(S.map==='garden'&&S.gardenLevel===5){startFall();return;}
   S.state='dead';S.endAt=S.t;S.shake=12;P.hook=null;
   burst(P.x,P.y,'#ffffff',36,260,1);burst(P.x,P.y,'#ff6b6b',20,180,0.9);
   beep(200,0.5,'sawtooth',0.08,50);
@@ -808,12 +808,12 @@ function update(dt){
     if(Math.random()<0.6)S.parts.push({x:P.x+rnd(-8,8),y:P.y+rnd(-8,8),vx:dx/d*120,vy:dy/d*120,life:0.4,max:0.4,color:'#7bffb0',sz:2});
   }
   if(P.x>f.x&&P.x<f.x+f.w&&P.y>f.y-380&&P.y<f.y-10){win();return;}
-  if(S.map==='zombie'&&S.horde.x+SW_LEAD>P.x-16){die();return;}
+  if(S.map==='zombie'&&swingerCaught()){die();return;}
   if(P.y>S.deathY&&!inZone){const ps=S.portalSpot;if(ps&&Math.abs(P.x-ps.x)<ps.gap/2){startPortal(ps);return;}die();return;}
   S.trail.push({x:P.x,y:P.y});if(S.trail.length>(S.turbo?50:30))S.trail.shift();
   followCam(dt);
 }
-function followCam(dt){const tx=P.x-W*0.38+P.vx*0.12,ty=Math.min(P.y-H*0.55,S.deathY-H+80);S.camX+=(tx-S.camX)*Math.min(1,dt*5);S.camY+=(ty-S.camY)*Math.min(1,dt*4);}
+function followCam(dt){const tx=P.x-W*(S.map==='zombie'?0.52:0.38)+P.vx*0.12,ty=Math.min(P.y-H*0.55,S.deathY-H+80);S.camX+=(tx-S.camX)*Math.min(1,dt*5);S.camY+=(ty-S.camY)*Math.min(1,dt*4);}
 
 // ---- Stick figure (shared by game and shop previews) ----
 function skinColor(sk,t){return sk.rainbow?'hsl('+((t*90)%360).toFixed(0)+',95%,68%)':sk.color;}
@@ -1551,19 +1551,25 @@ function drawPortalFX(){
 function makeHorde(x){const z=[];for(let i=0;i<110;i++)z.push({dx:rnd(0,1000),ph:Math.random()*6,sz:1.1+Math.random()*0.45,crawl:Math.random()<0.15,alive:true,fallT:0,tilt:rnd(-0.3,0.3)});
   // the ones that learned to swing: they chase you along the hooks, falling apart as they go
   const sw=[];for(let k=0;k<7;k++)sw.push({k,ph:Math.random()*6,arm:k%2?1:-1,noLeg:k%3===0,alive:true,fallT:0,dx:0,dy:0,drip:Math.random()});
-  return {x,speed:270,t:0,zombies:z,swingers:sw,groan:0};}
-const SW_LEAD=170,SW_GAP=75,SW_LEN=150;
+  return {x,speed:270,t:0,zombies:z,swingers:sw,groan:0,path:[],chaseT:0,gap:3.0,spd:0};}
+const SW_LEN=150,SW_VA={x:-200,y:-240}; // the dead hook behind the start where the pack waits
+const swDelay=k=>S.horde.gap+k*0.3;
 function swingerPose(k){
-  const h=S.horde,A=S.anchors;if(!h||!A.length)return null;const tx=h.x+SW_LEAD-k*SW_GAP;
-  let i=0;while(i<A.length-1&&A[i+1].x<=tx)i++;const a=A[i],b=A[Math.min(i+1,A.length-1)];
-  if(tx<a.x-60){const th=-0.8+0.5*Math.sin(S.t*2.4+k);return {x:a.x+Math.sin(th)*SW_LEN,y:a.y+Math.cos(th)*SW_LEN,ax:a.x,ay:a.y,ang:th,fly:false};}
-  const u=Math.max(0,(tx-a.x)/Math.max(1,b.x-a.x));
-  if(u<0.55||i===A.length-1){const th=-0.8+Math.min(1,u/0.55)*1.6;return {x:a.x+Math.sin(th)*SW_LEN,y:a.y+Math.cos(th)*SW_LEN,ax:a.x,ay:a.y,ang:th,fly:false};}
-  const v=(u-0.55)/0.45,ex=a.x+Math.sin(0.8)*SW_LEN,ey=a.y+Math.cos(0.8)*SW_LEN,sx=b.x+Math.sin(-0.8)*SW_LEN,sy=b.y+Math.cos(-0.8)*SW_LEN;
-  return {x:ex+(sx-ex)*v,y:ey+(sy-ey)*v-Math.sin(v*Math.PI)*110,ax:null,ay:null,ang:v*6.283,fly:true};
+  const h=S.horde;if(!h)return null;const tq=h.chaseT-swDelay(k),idle={x:SW_VA.x+Math.sin(-0.3)*SW_LEN,y:SW_VA.y+Math.cos(-0.3)*SW_LEN};
+  if(tq<-0.6||!h.path.length){const th=-0.5+0.45*Math.sin(S.t*2.4+k);return {x:SW_VA.x+Math.sin(th)*SW_LEN,y:SW_VA.y+Math.cos(th)*SW_LEN,ax:SW_VA.x,ay:SW_VA.y,ang:th,fly:false,active:false};}
+  const p0=h.path[0];
+  if(tq<0){const v=(tq+0.6)/0.6;return {x:idle.x+(p0.x-idle.x)*v,y:idle.y+(p0.y-idle.y)*v-Math.sin(v*Math.PI)*90,ax:null,ay:null,ang:v*6.283,fly:true,active:true};}
+  // find the trail point recorded at chase time tq (search back from the newest)
+  const pa=h.path;let i=pa.length-1;while(i>0&&pa[i].ct>tq)i--;const a=pa[i],b=pa[Math.min(i+1,pa.length-1)],f=b.ct>a.ct?Math.min(1,(tq-a.ct)/(b.ct-a.ct)):0;
+  const x=a.x+(b.x-a.x)*f,y=a.y+(b.y-a.y)*f,hk=a.hk;
+  if(hk)return {x,y,ax:hk.x,ay:hk.y,ang:Math.atan2(x-hk.x,y-hk.y),fly:false,active:true};
+  return {x,y,ax:null,ay:null,ang:S.t*6+k,fly:true,active:true};
 }
+// they grab you only if you are slow or standing: fly through fast and they miss
+function swingerCaught(){const h=S.horde;return !!h&&h.gap<=0.08&&h.swingers.some(z=>z.alive);}
 function drawSwingers(){
   const h=S.horde;if(!h||!h.swingers)return;
+  ctx.strokeStyle='#4a4a3a';ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(SW_VA.x,SW_VA.y,7,0,6.283);ctx.stroke();ctx.fillStyle='#3a3a2c';ctx.fillRect(SW_VA.x-4,SW_VA.y-13,8,6);
   for(const z of h.swingers){let ps;
     if(!z.alive){z.fallT+=0.016;ps={x:z.dx,y:z.dy+z.fallT*z.fallT*700,ax:null,ang:z.fallT*5,fly:true};if(ps.y>S.deathY+40)continue;}
     else{ps=swingerPose(z.k);if(!ps)continue;}
@@ -1594,7 +1600,12 @@ function drawSwingers(){
   }
 }
 function killSwinger(z){if(!z.alive)return;const ps=swingerPose(z.k);z.alive=false;z.fallT=0.001;z.dx=ps?ps.x:S.horde.x;z.dy=ps?ps.y:0;burst(z.dx,z.dy+20,'#c01818',14,160,0.7);}
-function updateHorde(dt){const h=S.horde;h.t+=dt;h.x+=h.speed*dt;h.speed=Math.min(390,h.speed+5*dt);
+function updateHorde(dt){const h=S.horde;h.t+=dt;h.x+=(P.x-360-h.x)*Math.min(1,dt*0.9);
+  // the swingers only move while you move: they retrace your exact path, a little closer each time
+  if(S.state==='play'){const sp=Math.hypot(P.vx,P.vy),moving=!!P.hook||sp>40;
+    if(moving){h.chaseT+=dt;h.path.push({x:P.x,y:P.y,ct:h.chaseT,hk:P.hook});if(h.path.length>1200)h.path.shift();
+      // the gap closes while you are slow and holds (even widens a little) while you are fast
+      h.spd+=(sp-h.spd)*Math.min(1,dt*2);h.gap=h.spd>330?Math.min(3.0,h.gap+0.08*dt):Math.max(0,h.gap-0.35*dt);}}
   h.groan-=dt;if(h.groan<=0&&P.x-h.x<700){h.groan=rnd(1.2,2.5);beep(rnd(70,110),0.5,'sawtooth',0.03,50);}}
 function switchMapQuiet(m){S.map=m;applyMapUI();musicRestart();syncMusic();prepLevel();save();refreshShop();updateHud();}
 // --- fall from heaven ---
@@ -1611,8 +1622,8 @@ function updateFall(dt){
   if(t<2.4){const k=t/2.4;P.y=-1600+(1600-26)*k*k;P.vy=1300*k;S.trail.push({x:P.x+Math.sin(t*9)*6,y:P.y});if(S.trail.length>40)S.trail.shift();}
   else if(!f.hit){f.hit=true;P.y=-26;P.vy=0;P.landed=true;S.shake=16;f.pose=Math.PI;S.trail=[];burst(P.x,P.y+4,'#9a8a6a',40,260,0.9);beep(60,0.5,'sawtooth',0.12,30);}
   if(t>4.2&&t<5.2){f.pose=Math.PI+(t-4.2)/1*(Math.PI/2);} else if(t>=5.2)f.pose=-Math.PI/2;
-  if(t>3.6)S.horde.x=Math.min(-520,S.horde.x+330*dt);
-  if(t>=7.4){S.fall=null;setCaption('');S.state='ready';S.horde.x=-520;S.horde.speed=210;P.landed=true;updateHud();}
+  if(t>3.6)S.horde.x=Math.min(-430,S.horde.x+330*dt);
+  if(t>=7.4){S.fall=null;setCaption('');S.state='ready';S.horde.x=-430;P.landed=true;updateHud();}
   // after the landing the camera turns to look back at what is coming
   const tx=t<2.4?P.x-W*0.38:P.x-W*0.72,ty=Math.min(P.y-H*0.55,S.deathY-H+80);S.camX+=(tx-S.camX)*Math.min(1,dt*2.5);S.camY+=(ty-S.camY)*Math.min(1,dt*4);
 }
@@ -1702,7 +1713,7 @@ function drawZombieBackdrop(){
 // --- the rifle finale ---
 function startRifle(){
   S.state='rifle';S.rifle={t:0,cap:'',shots:0,flash:0,boom:false,bullets:[],cap:''};P.hook=null;S.hold=false;P.landed=true;
-  S.horde.speed=0;S.horde.x=P.x-330;for(const z of S.horde.zombies)z.dx=rnd(0,700);
+  S.horde.x=P.x-330;for(const z of S.horde.zombies)z.dx=rnd(0,700);
   setCaption('');flash('MADE IT','mint');
 }
 const RIFLE_CAPS=[[0.6,'There is a rifle leaning on the gate.'],[1.6,'Not today.'],[4.9,'Every last one of them.'],[6.4,''],[7.4,'Back up you go.'],[9.6,'']];
@@ -1711,7 +1722,6 @@ function updateRifle(dt){
   apoc.flash=Math.max(0,apoc.flash-dt*1.6);
   let cap='';for(const c of RIFLE_CAPS)if(t>=c[0])cap=c[1];if(cap!==r.cap){r.cap=cap;setCaption(cap);}
   // the horde keeps shuffling closer until the shooting starts
-  if(t<1.8)h.x+=120*dt;
   r.flash=Math.max(0,r.flash-dt*12);
   if(t>1.8&&t<4.9){r.shotT=(r.shotT||0)-dt;
     if(r.shotT<=0){r.shotT=0.09;r.flash=1;S.shake=3;r.shots++;beep(rnd(900,1300),0.05,'square',0.05,200);if(AC)tick(AC.currentTime,0.08,3000);
