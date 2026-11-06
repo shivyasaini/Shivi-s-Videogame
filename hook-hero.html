@@ -1022,6 +1022,13 @@ function figure(c,x,y,a,sk,mode,o){
   });
   c.shadowBlur=0;c.globalAlpha=1;
 }
+function drawOrbWeb(x,y,r,rot,al){
+  const N=8;ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.globalAlpha=al;ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=0.9;
+  for(let k=0;k<N;k++){const an=k/N*6.283;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(an)*r,Math.sin(an)*r);ctx.stroke();}
+  for(let ring=1;ring<=3;ring++){const rr=r*ring/3.2;ctx.beginPath();for(let k=0;k<=N;k++){const a0=k/N*6.283,a1=(k+1)/N*6.283,x0=Math.cos(a0)*rr,y0=Math.sin(a0)*rr,x1=Math.cos(a1)*rr,y1=Math.sin(a1)*rr,mx=(x0+x1)/2*0.88,my=(y0+y1)/2*0.88;
+    if(k===0)ctx.moveTo(x0,y0);ctx.quadraticCurveTo(mx,my,x1,y1);}ctx.stroke();}
+  ctx.fillStyle='rgba(255,255,255,.9)';ctx.beginPath();ctx.arc(0,0,1,0,6.283);ctx.fill();ctx.restore();ctx.globalAlpha=1;
+}
 function drawStick(){
   const hooked=!!P.hook;
   let a,mode;
@@ -1912,11 +1919,11 @@ function draw(){
     const col=skinColor(skin(),S.t);
     if(S.turbo){ctx.shadowColor='#ffe14d';ctx.shadowBlur=14;}
     if(skin().trail==='web'){
-      for(let i=1;i<S.trail.length;i++){const a=i/S.trail.length,p0=S.trail[i-1],p1=S.trail[i],dx=p1.x-p0.x,dy=p1.y-p0.y,d=Math.hypot(dx,dy)||1,nx=-dy/d*3.5,ny=dx/d*3.5;
-        ctx.globalAlpha=a*0.7;ctx.lineWidth=a*3;ctx.strokeStyle='#d8232a';ctx.beginPath();ctx.moveTo(p0.x+nx,p0.y+ny);ctx.lineTo(p1.x+nx,p1.y+ny);ctx.stroke();
-        ctx.strokeStyle='#1c3fa3';ctx.beginPath();ctx.moveTo(p0.x-nx,p0.y-ny);ctx.lineTo(p1.x-nx,p1.y-ny);ctx.stroke();
-        ctx.globalAlpha=a*0.9;ctx.strokeStyle='#ffffff';ctx.lineWidth=1.2;ctx.setLineDash([3,5]);ctx.beginPath();ctx.moveTo(p0.x,p0.y);ctx.lineTo(p1.x,p1.y);ctx.stroke();ctx.setLineDash([]);
-        if(i%6===0){ctx.fillStyle='rgba(255,255,255,.8)';for(let k=0;k<5;k++){const an=k/5*6.283;ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.lineTo(p1.x+Math.cos(an)*4,p1.y+Math.sin(an)*4);ctx.lineWidth=1;ctx.strokeStyle='rgba(255,255,255,.7)';ctx.stroke();}}}
+      // a silk thread through the path with little orb webs spun along it
+      ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=1.1;ctx.shadowColor='#ffffff';ctx.shadowBlur=4;
+      for(let i=1;i<S.trail.length;i++){const a=i/S.trail.length,p0=S.trail[i-1],p1=S.trail[i];ctx.globalAlpha=a*0.8;ctx.beginPath();ctx.moveTo(p0.x,p0.y);ctx.lineTo(p1.x,p1.y);ctx.stroke();}
+      ctx.shadowBlur=0;
+      for(let i=2;i<S.trail.length;i+=4){const a=i/S.trail.length,p=S.trail[i];drawOrbWeb(p.x,p.y,5+a*7,i*0.7,a*0.9);}
     }else
     for(let i=1;i<S.trail.length;i++){const a=i/S.trail.length;ctx.globalAlpha=a*(S.turbo?0.8:0.45);ctx.strokeStyle=S.turbo?(i%2?'#ffe14d':col):col;ctx.lineWidth=a*(S.turbo?5:3);
       ctx.beginPath();ctx.moveTo(S.trail[i-1].x,S.trail[i-1].y);ctx.lineTo(S.trail[i].x,S.trail[i].y);ctx.stroke();}
