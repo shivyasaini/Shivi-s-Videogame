@@ -297,11 +297,11 @@ SKINS.push(
   {id:'mermaid',name:'Mermaid',price:220,map:'aqua',color:'#48c9b0',hair:'#e74c3c',accs:['long_hair','mermaid_tail'],acc2:'#7bffb0',rope:{type:'pearls',color:'#ffffff'}},
   {id:'aquaman',name:'Aquaman',price:260,map:'aqua',color:'#f5a623',hair:'#3b2a1a',accs:['long_hair','pants','trident'],acc2:'#2e8b57',rope:{type:'sparkle',color:'#2e8b57'}},
   // Clockwork Inside
-  {id:'gear',name:'Gearhead',price:0,map:'clock',color:'#d4a050',accs:['helmet','backpack'],acc2:'#8a5a20',rope:{type:'chain',color:'#8a5a20',color2:'#ffd9a0'}},
+  {id:'gear',name:'Gearhead',price:0,map:'clock',color:'#ffe3a0',glow:'#fff6dc',accs:['helmet','backpack'],acc2:'#3a2410',rope:{type:'chain',color:'#fff1c4',color2:'#ffcf6b'}},
   {id:'tin',name:'Tin Soldier',price:150,map:'clock',color:'#c9ced6',accs:['helmet','sash','scarf'],acc2:'#c0392b',rope:{type:'chain',color:'#7f8c8d',color2:'#ecf0f1'}},
-  {id:'cuckoo',name:'Clockwork Bird',price:180,map:'clock',color:'#b8732e',accs:['wings','fin_hat','eyes'],acc2:'#ffd166',eye:'#1a1008',rope:{type:'tether',color:'#ffd166'}},
-  {id:'engineer',name:'Steam Engineer',price:210,map:'clock',color:'#6b4a2a',accs:['headband','backpack','scarf','beard'],acc2:'#e0a040',rope:{type:'hose',color:'#8a6a3a'}},
-  {id:'owl',name:'Brass Owl',price:240,map:'clock',color:'#a67c3a',accs:['ears','eyes','wings'],acc2:'#ffe0a0',eye:'#ffd166',rope:{type:'rope',color:'#a67c3a'}},
+  {id:'cuckoo',name:'Clockwork Bird',price:180,map:'clock',color:'#ffb347',glow:'#ffe3a0',accs:['wings','fin_hat','eyes'],acc2:'#fff1c4',eye:'#1a1008',rope:{type:'tether',color:'#fff1c4'}},
+  {id:'engineer',name:'Steam Engineer',price:210,map:'clock',color:'#f3dcb0',glow:'#fff6dc',accs:['headband','backpack','scarf','beard'],acc2:'#c0392b',rope:{type:'hose',color:'#f3dcb0'}},
+  {id:'owl',name:'Brass Owl',price:240,map:'clock',color:'#ffcf6b',glow:'#fff1c4',accs:['ears','eyes','wings'],acc2:'#fff6dc',eye:'#2a1808',rope:{type:'rope',color:'#ffe3a0'}},
   // Dream Garden
   {id:'fairy',name:'Fairy',price:0,map:'garden',color:'#ff9ff3',glow:'#ffd6ff',accs:['wings','long_hair'],hair:'#f8c8ff',acc2:'#ffd166',rope:{type:'sparkle',color:'#ff9ff3'}},
   {id:'moth',name:'Moth',price:150,map:'garden',color:'#e8d8c0',accs:['wings','antennae','eyes'],acc2:'#b08a60',eye:'#5a2a7a',rope:{type:'yarn',color:'#e8d8c0'}},
@@ -586,7 +586,7 @@ function genLevel(n){
   S.portalSpot=null;
   if(S.map==='space'||S.map==='aqua'){const a=S.anchors[Math.min(3,S.anchors.length-1)];S.portalSpot={x:a.x+rnd(-30,30),gap:S.map==='space'?66:60,to:S.map==='space'?'clock':'garden'};}
   // inside the machine every hook is a rivet on a turning gear
-  if(S.map==='clock')for(let i=0;i<S.anchors.length;i++){const a=S.anchors[i];a.gx=a.x;a.gy=a.y;a.gr=rnd(22,42);a.ga=rnd(0,6.28);a.gs=rnd(0.5,1.0)*(i%2?1:-1);a.teeth=8+Math.floor(a.gr/6);}
+  if(S.map==='clock')for(let i=0;i<S.anchors.length;i++){const a=S.anchors[i];a.gx=a.x;a.gy=a.y;a.gr=rnd(26,46);a.ga=rnd(0,6.28);a.gs=rnd(0.7,1.3)*(i%2?1:-1);a.teeth=8+Math.floor(a.gr/6);}
 }
 function resetPlayer(){
   P.x=0;P.y=-26;P.vx=0;P.vy=0;P.hook=null;P.len=0;P.landed=false;
@@ -1366,8 +1366,8 @@ function drawPortalSpot(){
 }
 let clockScene=null,gardenScene=null;
 function drawClockBackdrop(){
-  if(!clockScene){clockScene={gears:[],steam:[]};const F=['#5a3a14','#6b4a1e','#4a2e10','#7a5222'];
-    for(let i=0;i<10;i++)clockScene.gears.push({x0:Math.random(),y0:Math.random(),r:50+Math.random()*110,teeth:10+Math.floor(Math.random()*10),spd:(0.15+Math.random()*0.4)*(i%2?1:-1),par:0.08+Math.random()*0.3,fill:F[i%4],rim:'#b8862e'});
+  if(!clockScene){clockScene={gears:[],steam:[]};const F=['#48300f','#56391a','#3a240c','#60401a'];
+    for(let i=0;i<10;i++)clockScene.gears.push({x0:Math.random(),y0:Math.random(),r:50+Math.random()*110,teeth:10+Math.floor(Math.random()*10),spd:(0.15+Math.random()*0.4)*(i%2?1:-1),par:0.08+Math.random()*0.3,fill:F[i%4],rim:'#8a6428'});
     for(let i=0;i<16;i++)clockScene.steam.push({x:Math.random(),sp:0.06+Math.random()*0.08,ph:Math.random(),r:14+Math.random()*22});}
   const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#120a05');g.addColorStop(0.6,'#2a1808');g.addColorStop(1,'#5a2e0c');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
   const fg=ctx.createRadialGradient(W*0.5,H*1.05,0,W*0.5,H*1.05,H*0.85);fg.addColorStop(0,'rgba(255,140,30,'+(0.5+0.08*Math.sin(S.t*3)).toFixed(2)+')');fg.addColorStop(1,'rgba(255,100,20,0)');ctx.fillStyle=fg;ctx.fillRect(0,0,W,H);
@@ -1382,7 +1382,7 @@ function drawClockBackdrop(){
   // pendulums
   for(let i=0;i<3;i++){const px=(((0.2+i*0.33)*W-S.camX*0.12)%W+W)%W,L=H*0.42+i*30,a=Math.sin(S.t*1.4+i*2)*0.3,bx=px+Math.sin(a)*L,by=Math.cos(a)*L;
     ctx.strokeStyle='#8a6a3a';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(px,0);ctx.lineTo(bx,by);ctx.stroke();
-    const dg=ctx.createRadialGradient(bx-8,by-8,2,bx,by,28);dg.addColorStop(0,'#ffe0a0');dg.addColorStop(1,'#8a5a20');ctx.fillStyle=dg;ctx.beginPath();ctx.arc(bx,by,28,0,6.283);ctx.fill();ctx.strokeStyle='#5a3a10';ctx.lineWidth=3;ctx.stroke();}
+    const dg=ctx.createRadialGradient(bx-8,by-8,2,bx,by,28);dg.addColorStop(0,'#d9b26a');dg.addColorStop(1,'#6a4418');ctx.fillStyle=dg;ctx.beginPath();ctx.arc(bx,by,28,0,6.283);ctx.fill();ctx.strokeStyle='#3a240c';ctx.lineWidth=3;ctx.stroke();}
   // steam from the vents below
   for(const st of clockScene.steam){const tt=(S.t*st.sp+st.ph)%1,sx=(((st.x*W)-S.camX*0.2)%W+W)%W+Math.sin(tt*6+st.ph*6)*20,sy=H-tt*H*0.9,r=st.r*(0.5+tt*1.6);ctx.fillStyle='rgba(255,235,210,'+(0.2*(1-tt)).toFixed(2)+')';ctx.beginPath();ctx.arc(sx,sy,r,0,6.283);ctx.fill();}
   // embers drifting up
@@ -1623,7 +1623,11 @@ function draw(){
     const held=a===P.hook;
     if(near||held){ctx.strokeStyle=held?'rgba(255,209,102,.9)':'rgba(255,209,102,.5)';ctx.lineWidth=2;ctx.setLineDash(near?[4,6]:[]);
       ctx.beginPath();ctx.arc(a.x,a.y,held?16:22+Math.sin(S.t*6)*3,0,6.283);ctx.stroke();ctx.setLineDash([]);}
-    if(S.map==='clock'){drawGear(a.x,a.y,13,a.teeth||8,near||held?'#ffd166':'#b8862e','#5a3a10',a.ga||0);continue;}
+    if(S.map==='clock'){
+      if(a.gr){drawGear(a.gx,a.gy,a.gr,a.teeth||8,'#2a1808','#c9a052',a.ga);ctx.strokeStyle='#c9a052';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(a.gx,a.gy);ctx.lineTo(a.x,a.y);ctx.stroke();}
+      ctx.shadowColor='#ffe08a';ctx.shadowBlur=near||held?22:10;ctx.fillStyle='#2a1808';ctx.beginPath();ctx.arc(a.x,a.y,9,0,6.283);ctx.fill();
+      ctx.strokeStyle=near||held?'#ffd166':'#fff1c4';ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(a.x,a.y,8,0,6.283);ctx.stroke();ctx.shadowBlur=0;
+      ctx.fillStyle='#fff6dc';ctx.beginPath();ctx.arc(a.x,a.y,2.5,0,6.283);ctx.fill();continue;}
     if(S.map==='garden'){drawLantern(a.x,a.y,near||held,1);continue;}
     ctx.shadowColor='#ffd166';ctx.shadowBlur=near||held?18:5;
     ctx.strokeStyle=near||held?'#ffd166':'#c9c3ee';ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(a.x,a.y,7,0,6.283);ctx.stroke();ctx.shadowBlur=0;
