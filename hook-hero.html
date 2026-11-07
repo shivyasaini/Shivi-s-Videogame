@@ -302,6 +302,7 @@ body[data-restored="1"] #skinsbtn{background:#ff2d95;border-color:#ff2d95;color:
       <button id="music" type="button" aria-pressed="true">Music</button>
       <button id="mapbtn" type="button" data-map-toggle>Map: Space</button>
       <button id="roomctl" type="button" hidden>Room</button>
+      <button id="menubtn" type="button">Menu</button>
       <button id="skinsbtn" type="button"><span class="coin"></span>Skins</button>
       <button id="turbobtn" type="button" aria-pressed="false">&#9889; Super: Off</button>
     </div>
@@ -698,7 +699,7 @@ function genLevel(n,cnt){
 }
 function resetPlayer(){
   P.x=0;P.y=-26;P.vx=0;P.vy=0;P.hook=null;P.len=0;P.landed=false;
-  S.trail=[];S.parts=[];S.grabs=0;S.hold=false;S.suck=false;PET.x=P.x-40;PET.y=P.y-30;
+  S.trail=[];S.parts=[];S.grabs=0;S.hold=false;S.suck=false;PET.x=P.x-40;PET.y=P.y-30;S.catUsed=false;S.hopUsed=false;S.petShots=[];S.petFire=3;
   if(S.map==='zombie')S.horde=makeHorde(-820);
   S.camX=P.x-W*0.35;S.camY=P.y-H*0.55;
 }
@@ -720,19 +721,20 @@ function burst(x,y,color,n,speed,life){
 function flash(text,cls){flashEl.textContent=text;flashEl.className='';void flashEl.offsetWidth;flashEl.className='go '+cls;}
 
 function findNearest(){
-  let best=null,bd=RANGE*(skin().reach||1);
+  let best=null,bd=RANGE*(skin().reach||1)*(S.pet==='fox'?1.15:1);
   for(const a of S.anchors){const d=Math.hypot(a.x-P.x,a.y-P.y);if(d<bd){bd=d;best=a;}}
   return best;
 }
 function tryGrab(){
   if(P.hook||S.suck)return;
   const a=findNearest();if(!a)return;
-  P.hook=a;P.len=Math.min(MAXLEN*(skin().reach||1),Math.hypot(a.x-P.x,a.y-P.y));S.grabs++;
+  P.hook=a;P.len=Math.min(MAXLEN*(skin().reach||1)*(S.pet==='fox'?1.15:1),Math.hypot(a.x-P.x,a.y-P.y));S.grabs++;S.hopUsed=false;
   if((skin().accs||[]).indexOf('web_shooters')>=0){burst(a.x,a.y,'#ffffff',10,140,0.35);beep(2200,0.06,'square',0.04,500);beep(900,0.04,'triangle',0.03,300);return;}
   burst(a.x,a.y,'#ffd166',8,120,0.4);
   beep(520,0.07,'square',0.05,780);
 }
-function release(){if(!P.hook)return;P.hook=null;beep(380,0.1,'triangle',0.04,220);}
+function release(){if(!P.hook)return;P.hook=null;beep(380,0.1,'triangle',0.04,220);
+  if(S.pet==='bunny'&&!S.hopUsed&&S.state==='play'){S.hopUsed=true;P.vy-=260;burst(P.x,P.y+10,'#f3f0ff',10,110,0.35);beep(900,0.06,'sine',0.04,1300);}}
 
 function win(){
   S.state='win';S.endAt=S.t;P.hook=null;P.landed=true;P.vx=0;P.vy=0;P.y=S.finish.y-26;P.x=S.finish.x+S.finish.w*0.5;
@@ -745,6 +747,7 @@ function win(){
   flash('CLEAR!','mint');
   let reward=10+S.level*2+(S.grabs<=S.anchors.length?5:0);
   if(S.map==='apoc')reward=30+S.apocLevel*10+(S.grabs<=S.anchors.length?10:0);
+  if(S.pet==='owl')reward=Math.round(reward*1.5);if(S.pet==='drone')reward+=8;
   S.coins+=reward;S.earned=reward;
   earnedEl.textContent='+'+reward+' coins';
   if(S.map==='apoc'){
@@ -776,7 +779,7 @@ function updateHud(){levelEl.textContent=S.room?S.room.level:S.map==='zombie'?'R
 
 // ---- Shop ----
 const cards={};
-const PETS=[{id:'bee',name:'Bee',price:100},{id:'bat',name:'Bat',price:120},{id:'cat',name:'Cat',price:130},{id:'dog',name:'Dog',price:130},{id:'ghost',name:'Ghost',price:140},{id:'bunny',name:'Bunny',price:150},{id:'drone',name:'Drone',price:160},{id:'owl',name:'Owl',price:180},{id:'penguin',name:'Penguin',price:190},{id:'fox',name:'Fox',price:200},{id:'dragonling',name:'Baby Dragon',price:220},{id:'unicorn',name:'Unicorn',price:260}];
+const PETS=[{id:'bee',name:'Bee',price:100,perk:'Pollen cloud: coins near you get picked up from much further away'},{id:'bat',name:'Bat',price:120,perk:'Glide: you fall 15% slower when not hooked'},{id:'cat',name:'Cat',price:130,perk:'Nine lives: once per level a fall bounces you back up'},{id:'dog',name:'Dog',price:130,perk:'Fetch: coins within reach fly to you'},{id:'ghost',name:'Ghost',price:140,perk:'Phase: dragon fire passes through you and zombies close in half as fast'},{id:'bunny',name:'Bunny',price:150,perk:'Hop: every release gets an extra upward kick'},{id:'drone',name:'Drone',price:160,perk:'Delivery: +8 coins every level you clear'},{id:'owl',name:'Owl',price:180,perk:'Wisdom: level rewards are worth 1.5x'},{id:'penguin',name:'Penguin',price:190,perk:'Cold snap: pendulum hooks swing half as wide and dragon fire is slow'},{id:'fox',name:'Fox',price:200,perk:'Sly: hooks reach 15% further'},{id:'dragonling',name:'Baby Dragon',price:220,perk:'Breathes fire every few seconds: burns bumpers and zombies in its path'},{id:'unicorn',name:'Unicorn',price:260,perk:'Magic: every coin is worth double'}];
 const petCards={};const PET={x:0,y:0,ph:0};
 function drawPet(c,x,y,id,t,dir){
   c.save();c.translate(x,y);c.scale(dir,1);c.lineCap='round';const fl=Math.sin(t*22),bob=Math.sin(t*4)*2;
@@ -804,16 +807,27 @@ function drawPet(c,x,y,id,t,dir){
     c.fillStyle='#ffd166';c.beginPath();c.arc(10,bob-4,1,0,6.283);c.fill();if(Math.sin(t*1.3)>0.75){c.fillStyle='rgba(255,140,40,.8)';c.beginPath();c.moveTo(12,bob-2);c.lineTo(20,bob-5+fl);c.lineTo(19,bob+1);c.closePath();c.fill();}}
   c.restore();
 }
+function petUpdate(dt){
+  if(!S.petShots)S.petShots=[];
+  if(S.pet==='dragonling'&&S.state==='play'){S.petFire-=dt;if(S.petFire<=0){S.petFire=5;const dir=P.vx<-40?-1:1;S.petShots.push({x:PET.x+dir*12,y:PET.y,vx:dir*520+P.vx*0.3,vy:-30,life:1.3});beep(160,0.25,'sawtooth',0.05,60);}}
+  for(let i=S.petShots.length-1;i>=0;i--){const f=S.petShots[i];f.x+=f.vx*dt;f.y+=f.vy*dt;f.life-=dt;if(Math.random()<0.6)S.parts.push({x:f.x,y:f.y,vx:rnd(-40,40),vy:rnd(-60,20),life:0.35,max:0.35,color:Math.random()<0.5?'#ff8a1f':'#ffd166',sz:rnd(3,6)});
+    if(f.life<=0){S.petShots.splice(i,1);continue;}
+    for(let k=S.bumpers.length-1;k>=0;k--){const b=S.bumpers[k];if(Math.hypot(f.x-b.x,f.y-b.y)<b.r+18){S.bumpers.splice(k,1);burst(b.x,b.y,'#ff6b6b',26,220,0.7);burst(b.x,b.y,'#ffd166',14,160,0.5);flash('TOASTED!','gold');beep(300,0.2,'square',0.06,120);S.petShots.splice(i,1);f.life=0;break;}}
+    if(f.life<=0)continue;
+    if(S.boss)for(let k=S.boss.fire.length-1;k>=0;k--){const g=S.boss.fire[k];if(Math.hypot(f.x-g.x,f.y-g.y)<40){S.boss.fire.splice(k,1);burst(g.x,g.y,'#ffd166',16,180,0.5);}}
+    if(S.map==='zombie'&&S.horde)for(const z of S.horde.swingers){if(!z.alive)continue;const ps=swingerPose(z.k);if(ps&&ps.active&&Math.hypot(f.x-ps.x,f.y-ps.y)<40){killSwinger(z);flash('ROASTED!','gold');S.petShots.splice(i,1);f.life=0;break;}}
+  }
+}
 function pickPet(pt){
   const owned=S.petsOwned.includes(pt.id);
-  if(owned){S.pet=S.pet===pt.id?'':pt.id;setMsg(S.pet?pt.name+' is tagging along.':pt.name+' stays home.','ok');beep(660,0.08,'square',0.05);}
-  else if(S.coins>=pt.price){S.coins-=pt.price;S.petsOwned.push(pt.id);S.pet=pt.id;setMsg('Adopted '+pt.name+'!','ok');beep(660,0.1,'square',0.06,990);}
+  if(owned){S.pet=S.pet===pt.id?'':pt.id;setMsg(S.pet?pt.name+' is tagging along. '+pt.perk+'.':pt.name+' stays home.','ok');beep(660,0.08,'square',0.05);}
+  else if(S.coins>=pt.price){S.coins-=pt.price;S.petsOwned.push(pt.id);S.pet=pt.id;setMsg('Adopted '+pt.name+'! '+pt.perk+'.','ok');beep(660,0.1,'square',0.06,990);}
   else{setMsg('Need '+(pt.price-S.coins)+' more coins for '+pt.name+'.','bad');beep(200,0.1,'triangle',0.04);}
   save();refreshShop();updateHud();
 }
 function buildShop(){
   petsGrid.innerHTML='';
-  for(const pt of PETS){const b=document.createElement('button');b.type='button';b.className='card';const cv=document.createElement('canvas');cv.width=128;cv.height=96;const nm=document.createElement('span');nm.className='nm';nm.textContent=pt.name;const pr=document.createElement('span');pr.className='pr';b.appendChild(cv);b.appendChild(nm);b.appendChild(pr);b.addEventListener('click',()=>pickPet(pt));petsGrid.appendChild(b);petCards[pt.id]={b,cv,pr};}
+  for(const pt of PETS){const b=document.createElement('button');b.type='button';b.className='card';const cv=document.createElement('canvas');cv.width=128;cv.height=96;const nm=document.createElement('span');nm.className='nm';nm.textContent=pt.name;const pr=document.createElement('span');pr.className='pr';b.appendChild(cv);b.appendChild(nm);b.appendChild(pr);b.title=pt.perk;b.addEventListener('click',()=>pickPet(pt));petsGrid.appendChild(b);petCards[pt.id]={b,cv,pr};}
   skinsGrid.innerHTML='';
   for(const sk of SKINS){
     const b=document.createElement('button');b.type='button';b.className='card';b.dataset.id=sk.id;
@@ -930,7 +944,9 @@ function drawPeers(){
     ctx.globalAlpha=0.9;ctx.font='600 11px "Chakra Petch","Avenir Next",system-ui,sans-serif';ctx.textAlign='center';ctx.fillStyle='rgba(0,0,0,.55)';const nm=String(pr.nm||'Someone').slice(0,14),mt=ctx.measureText(nm),tw=(mt&&typeof mt.width==='number')?mt.width:nm.length*6.5;ctx.fillRect(x-tw/2-5,y-56,tw+10,15);ctx.fillStyle='#ffffff';ctx.fillText(nm,x,y-45);ctx.textAlign='start';
     ctx.restore();}
 }
-roomOpen.addEventListener('click',e=>{e.stopPropagation();musicStart();openRoomPanel();});
+$('menubtn').addEventListener('click',e=>{e.stopPropagation();goMenu();});
+function goMenu(){closeShop();closeRoom();if(S.room)leaveRoom(true);S.cut=null;S.portal=null;S.fall=null;S.rifle=null;S.suck=false;S.shownTitle=false;setCaption('');startLevel();}
+roomOpen.addEventListener('pointerdown',e=>e.stopPropagation());roomOpen.addEventListener('click',e=>{e.stopPropagation();musicStart();openRoomPanel();});
 roomCtl.addEventListener('pointerdown',e=>e.stopPropagation());roomCtl.addEventListener('click',e=>{e.stopPropagation();openRoomPanel();});
 roomJoinBtn.addEventListener('click',()=>joinRoom(roomCodeIn.value));
 roomCreateBtn.addEventListener('click',()=>{const L='ABCDEFGHJKLMNPQRSTUVWXYZ';let c='';for(let i=0;i<4;i++)c+=L[Math.floor(Math.random()*L.length)];roomCodeIn.value=c;joinRoom(c);});
@@ -977,16 +993,17 @@ function update(dt){
   if(S.state==='fall'){updateFall(dt);return;}
   if(S.state==='rifle'){updateRifle(dt);return;}
   if(S.map==='zombie'&&S.horde&&(S.state==='play'||S.state==='ready'))updateHorde(dt);
+  petUpdate(dt);
   if(S.pet){const dir=P.vx<-40?-1:1;PET.x+=((P.x-dir*40)-PET.x)*Math.min(1,dt*7);PET.y+=((P.y-34+Math.sin(S.t*3)*6)-PET.y)*Math.min(1,dt*7);}
   bossUpdate(dt);
-  if(S.map==='clock')for(const a of S.anchors){if(a.gr){a.ga+=a.gs*dt;a.x=a.gx+Math.cos(a.ga)*a.gr;a.y=a.gy+Math.sin(a.ga)*a.gr;}else if(a.pL){a.pa=a.amp*Math.sin(S.t*a.ps+a.pph);a.x=a.px+Math.sin(a.pa)*a.pL;a.y=a.py+Math.cos(a.pa)*a.pL;}}
+  if(S.map==='clock')for(const a of S.anchors){if(a.gr){a.ga+=a.gs*dt;a.x=a.gx+Math.cos(a.ga)*a.gr;a.y=a.gy+Math.sin(a.ga)*a.gr;}else if(a.pL){a.pa=a.amp*(S.pet==='penguin'?0.55:1)*Math.sin(S.t*a.ps+a.pph);a.x=a.px+Math.sin(a.pa)*a.pL;a.y=a.py+Math.cos(a.pa)*a.pL;}}
   if(S.state==='dead'){if(S.t-S.endAt>0.7&&deadEl.hidden)deadEl.hidden=false;return;}
   if(S.state==='win'){if(S.t-S.endAt>0.6&&winEl.hidden){winEl.hidden=false;updateHud();}return;}
   S.nearest=findNearest();
   if(S.state!=='play')return;
 
   if(S.hold&&!P.hook)tryGrab();
-  P.vy+=(S.map==='garden'?G*0.62:S.map==='station'?0:G)*dt;
+  P.vy+=(S.map==='garden'?G*0.62:S.map==='station'?0:G)*(S.pet==='bat'&&!P.hook?0.85:1)*dt;
   const boost=S.turbo?BOOST*3.2:BOOST,capV=S.turbo?MAXV*1.7:MAXV,boostTo=S.turbo?1900:900;
   if(P.hook){const sp=Math.hypot(P.vx,P.vy);if(sp>20&&sp<boostTo){const k=1+boost*dt;P.vx*=k;P.vy*=k;}}
   else if(S.map!=='station'){P.vx*=Math.pow(S.turbo?0.99:0.95,dt);}
@@ -1009,7 +1026,8 @@ function update(dt){
       P.hook=null;S.shake=6;burst(b.x+nx*b.r,b.y+ny*b.r,'#ff6b6b',14,160,0.5);flash('BOING','coral');beep(240,0.12,'square',0.06,480);}
   }
   for(const c of S.coinsArr){
-    if(!c.got&&Math.hypot(P.x-c.x,P.y-c.y)<26){c.got=true;S.coins+=5;burst(c.x,c.y,'#ffd166',12,150,0.5);beep(1100,0.09,'sine',0.06,1650);updateHud();}
+    if(!c.got&&S.pet==='dog'){const dd=Math.hypot(P.x-c.x,P.y-c.y);if(dd<160&&dd>20){c.x+=(P.x-c.x)*Math.min(1,dt*6);c.y+=(P.y-c.y)*Math.min(1,dt*6);}}
+    if(!c.got&&Math.hypot(P.x-c.x,P.y-c.y)<(S.pet==='bee'?70:26)){c.got=true;S.coins+=S.pet==='unicorn'?10:5;burst(c.x,c.y,'#ffd166',12,150,0.5);beep(1100,0.09,'sine',0.06,1650);updateHud();}
   }
   P.legPh+=dt*(4+Math.hypot(P.vx,P.vy)*0.01);
   // finish magnet: anywhere near the gate, you get pulled in instead of missing
@@ -1028,7 +1046,9 @@ function update(dt){
   if(S.map==='clock'&&S.clockLevel===10&&S.turbo&&wearing()==='royal'&&P.y<-1150){startPortal({x:P.x,gap:0,to:'castle'});return;}
   if(S.map==='space'&&P.y<-1400){startPortal({x:P.x,gap:0,to:'station'});return;}
   if(S.map==='station'&&(P.y<-2300||P.x<S.camX-260)){die();return;}
-  if(P.y>S.deathY&&!inZone){const ps=S.portalSpot;if(ps&&Math.abs(P.x-ps.x)<ps.gap/2){startPortal(ps);return;}die();return;}
+  if(P.y>S.deathY&&!inZone){const ps=S.portalSpot;if(ps&&Math.abs(P.x-ps.x)<ps.gap/2){startPortal(ps);return;}
+    if(S.pet==='cat'&&!S.catUsed&&!skin().immortal){S.catUsed=true;P.y=S.deathY-12;P.vy=-950;P.vx=Math.max(P.vx,200);P.hook=null;S.shake=4;burst(P.x,P.y,'#f39c12',22,220,0.7);flash('NINE LIVES!','gold');beep(880,0.1,'square',0.06,1320);return;}
+    die();return;}
   S.trail.push({x:P.x,y:P.y});if(S.trail.length>(S.turbo||skin().trail?50:30))S.trail.shift();
   followCam(dt);
 }
@@ -1855,10 +1875,10 @@ function bossSetup(){
 function bossUpdate(dt){
   const b=S.boss;if(!b)return;b.t+=dt;
   for(const a of S.anchors){a.y=a.by+Math.sin(S.t*1.5+a.bx*0.004+b.ph)*70;a.x=a.bx+Math.sin(S.t*0.7+a.bx*0.002)*25;}
-  if(S.state==='play'){b.next-=dt;if(b.next<=0){b.next=rnd(3.5,6);const h=S.anchors[S.anchors.length-1],hx=h.x+150,hy=h.y-10,dx=P.x-hx,dy=P.y-hy,d=Math.hypot(dx,dy)||1;b.fire.push({x:hx,y:hy,vx:dx/d*520,vy:dy/d*520,life:3});beep(90,0.5,'sawtooth',0.08,40);}}
+  if(S.state==='play'){b.next-=dt;if(b.next<=0){b.next=rnd(3.5,6);const h=S.anchors[S.anchors.length-1],hx=h.x+150,hy=h.y-10,dx=P.x-hx,dy=P.y-hy,d=Math.hypot(dx,dy)||1;const fs=S.pet==='penguin'?300:520;b.fire.push({x:hx,y:hy,vx:dx/d*fs,vy:dy/d*fs,life:S.pet==='penguin'?4.5:3});beep(90,0.5,'sawtooth',0.08,40);}}
   for(let i=b.fire.length-1;i>=0;i--){const f=b.fire[i];f.x+=f.vx*dt;f.y+=f.vy*dt;f.life-=dt;if(Math.random()<0.5)S.parts.push({x:f.x,y:f.y,vx:rnd(-30,30),vy:rnd(-30,30),life:0.4,max:0.4,color:Math.random()<0.5?'#ff8a1f':'#ffd166',sz:rnd(3,6)});
     if(f.life<=0){b.fire.splice(i,1);continue;}
-    if(S.state==='play'&&Math.hypot(f.x-P.x,f.y-P.y)<32){b.fire.splice(i,1);if(skin().immortal){burst(P.x,P.y,'#ffe14d',14,160,0.5);continue;}P.hook=null;S.hold=false;P.vx+=f.vx*0.6;P.vy+=f.vy*0.6-200;S.shake=10;burst(P.x,P.y,'#ff8a1f',24,220,0.7);flash('SCORCHED!','coral');beep(180,0.3,'sawtooth',0.08,60);}}
+    if(S.state==='play'&&Math.hypot(f.x-P.x,f.y-P.y)<32){b.fire.splice(i,1);if(skin().immortal||S.pet==='ghost'){burst(P.x,P.y,'#ffe14d',14,160,0.5);continue;}P.hook=null;S.hold=false;P.vx+=f.vx*0.6;P.vy+=f.vy*0.6-200;S.shake=10;burst(P.x,P.y,'#ff8a1f',24,220,0.7);flash('SCORCHED!','coral');beep(180,0.3,'sawtooth',0.08,60);}}
 }
 function drawBoss(){
   const b=S.boss;if(!b)return;const A=S.anchors;if(A.length<2)return;
@@ -2160,7 +2180,7 @@ function updateHorde(dt){const h=S.horde;h.t+=dt;h.x+=(P.x-(S.slowZ?700:360)-h.x
   if(S.state==='play'){const sp=Math.hypot(P.vx,P.vy),moving=!!P.hook||sp>40;h.still=moving?0:(h.still||0)+dt;
     if(moving){h.chaseT+=dt;h.path.push({x:P.x,y:P.y,ct:h.chaseT,hk:P.hook});if(h.path.length>1200)h.path.shift();
       // the gap closes while you are slow and holds (even widens a little) while you are fast
-      h.spd+=(sp-h.spd)*Math.min(1,dt*2);h.gap=h.spd>330?Math.min(3.0,h.gap+0.08*dt):Math.max(0,h.gap-(S.slowZ?0.1:0.7)*dt);}}
+      h.spd+=(sp-h.spd)*Math.min(1,dt*2);h.gap=h.spd>330?Math.min(3.0,h.gap+0.08*dt):Math.max(0,h.gap-(S.slowZ?0.1:0.7)*(S.pet==='ghost'?0.5:1)*dt);}}
   h.groan-=dt;if(h.groan<=0&&P.x-h.x<700){h.groan=rnd(1.2,2.5);beep(rnd(70,110),0.5,'sawtooth',0.03,50);}}
 function switchMapQuiet(m){S.map=m;applyMapUI();musicRestart();syncMusic();prepLevel();save();refreshShop();updateHud();}
 // --- fall from heaven ---
@@ -2455,6 +2475,7 @@ function draw(){
       ctx.beginPath();ctx.moveTo(S.trail[i-1].x,S.trail[i-1].y);ctx.lineTo(S.trail[i].x,S.trail[i].y);ctx.stroke();}
     ctx.globalAlpha=1;ctx.shadowBlur=0;
     drawPeers();
+    if(S.petShots)for(const f of S.petShots){const g=ctx.createRadialGradient(f.x,f.y,0,f.x,f.y,18);g.addColorStop(0,'#fff3b0');g.addColorStop(0.45,'#ff8a1f');g.addColorStop(1,'rgba(255,60,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(f.x,f.y,18,0,6.283);ctx.fill();}
     if(S.pet)drawPet(ctx,PET.x,PET.y,S.pet,S.t,P.vx<-40?-1:1);
     drawStick();
   }
