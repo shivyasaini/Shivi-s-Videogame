@@ -66,7 +66,9 @@ h1 span{display:block;color:var(--gold)}
 .shopbtn .coin{width:10px;height:10px;box-shadow:inset 0 0 0 2px #b8871f}
 .cta{margin-top:14px}
 /* shop */
-#shop{pointer-events:auto;align-items:flex-start;overflow-y:auto}
+#shop,#room{pointer-events:auto;align-items:flex-start;overflow-y:auto}
+#room .panel{max-width:460px;text-align:left;margin:auto 0}
+#room .btn{pointer-events:auto}
 #shop .panel{max-width:560px;padding:24px 22px 20px;text-align:left;margin:auto 0}
 .shophead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
 .shophead .eyebrow{margin:0}
@@ -265,7 +267,7 @@ body[data-restored="1"] #skinsbtn{background:#ff2d95;border-color:#ff2d95;color:
         <p id="roomcodebig" hidden></p>
         <p id="roomstatus"></p>
         <p id="roompeers"></p>
-        <div class="shopfoot"><button class="btn" id="roomleave" type="button" hidden>Leave room</button><button class="btn" id="roomclose" type="button">Back to game</button></div>
+        <div class="shopfoot"><button class="btn" id="roomleave" type="button" hidden>Leave room</button><button class="btn" id="roomretry" type="button" hidden>Retry connection</button><button class="btn" id="roomclose" type="button">Back to game</button></div>
       </div>
     </div>
     <div class="overlay" id="shop" hidden>
@@ -891,13 +893,13 @@ function setSlowZ(on){S.slowZ=!!on;save();syncTurboUI();flash(S.slowZ?'ZOMBIES: 
 slowSw.addEventListener('click',()=>setSlowZ(!S.slowZ));
 turboBtn.addEventListener('click',()=>setTurbo(!S.turbo));
 // ---- Play together: a shared room through the artifact's live presence ----
-const roomEl=$('room'),roomOpen=$('roomopen'),roomCtl=$('roomctl'),nickIn=$('nick'),roomCodeIn=$('roomcode'),roomStatus=$('roomstatus'),roomPeersEl=$('roompeers'),roomCodeBig=$('roomcodebig'),roomJoinBtn=$('roomjoin'),roomCreateBtn=$('roomcreate'),roomLeaveBtn=$('roomleave'),roomCloseBtn=$('roomclose');
+const roomEl=$('room'),roomOpen=$('roomopen'),roomCtl=$('roomctl'),nickIn=$('nick'),roomCodeIn=$('roomcode'),roomStatus=$('roomstatus'),roomPeersEl=$('roompeers'),roomCodeBig=$('roomcodebig'),roomJoinBtn=$('roomjoin'),roomCreateBtn=$('roomcreate'),roomLeaveBtn=$('roomleave'),roomCloseBtn=$('roomclose'),roomRetryBtn=$('roomretry');
 let ROOM=null,ROOM_READY=false,NR=null,ROOM_PEERS=[],roomUnsub=null,roomOpenFlag=false;const MP={nick:'',lastLv:{}};
 const normCode=v=>(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
 function roomUI(){
   const inRoom=!!S.room;roomCtl.hidden=!inRoom;if(inRoom)roomCtl.textContent='Room '+S.room.code+' · '+(ROOM_PEERS.length+1);
   roomLeaveBtn.hidden=!inRoom;roomCodeBig.hidden=!inRoom;if(inRoom)roomCodeBig.textContent=S.room.code;
-  roomJoinBtn.disabled=roomCreateBtn.disabled=inRoom||!ROOM;roomCodeIn.disabled=inRoom;
+  roomJoinBtn.disabled=roomCreateBtn.disabled=inRoom||!ROOM;roomCodeIn.disabled=inRoom;roomRetryBtn.hidden=!(ROOM_READY&&!ROOM);
   if(!ROOM_READY)roomStatus.textContent='Connecting…';
   else if(!ROOM)roomStatus.textContent='Playing together needs you to be signed in on claude.ai and to open the game from a share invite (the Share menu), not the public link.';
   else if(!inRoom)roomStatus.textContent='Make a room or type a friend\'s code.';
@@ -952,6 +954,7 @@ roomJoinBtn.addEventListener('click',()=>joinRoom(roomCodeIn.value));
 roomCreateBtn.addEventListener('click',()=>{const L='ABCDEFGHJKLMNPQRSTUVWXYZ';let c='';for(let i=0;i<4;i++)c+=L[Math.floor(Math.random()*L.length)];roomCodeIn.value=c;joinRoom(c);});
 roomLeaveBtn.addEventListener('click',()=>{leaveRoom(false);});
 roomCloseBtn.addEventListener('click',closeRoom);
+roomRetryBtn.addEventListener('click',async()=>{ROOM_READY=false;roomUI();try{ROOM=(window.claude&&typeof window.claude.use==='function')?await window.claude.use('room'):null;}catch(e){ROOM=null;}ROOM_READY=true;roomUI();});
 roomCodeIn.addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom(roomCodeIn.value);});
 (async()=>{try{MP.nick=localStorage.getItem('hook-hero-nick')||'';}catch(e){}
   try{if(window.claude&&typeof window.claude.use==='function')ROOM=await window.claude.use('room');}catch(e){ROOM=null;}
