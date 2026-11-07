@@ -146,6 +146,15 @@ body[data-map="station"] h1 span,body[data-map="station"] .val,body[data-map="st
 body[data-map="station"] #ctl button{background:rgba(8,12,24,.85)}
 body[data-map="station"] #mapbtn{color:#8fd3ff;border-color:#8fd3ff}
 .pethead{margin-top:14px}
+.roombtn{background:linear-gradient(180deg,#9bffc6,#2ecc71);color:#063d22;border-color:#9bffc6;box-shadow:0 0 18px rgba(46,204,113,.4)}
+#room .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+#room input{flex:1;min-width:120px;background:rgba(10,9,32,.6);border:1px solid var(--line);border-radius:4px;color:var(--fg);font:600 14px var(--body);letter-spacing:.08em;padding:9px 10px}
+#roomcode{text-transform:uppercase}
+#roomstatus{min-height:20px;font-size:13px;margin-top:10px;color:var(--muted)}
+#roomcodebig{font:700 34px var(--display);letter-spacing:.3em;color:var(--gold);text-align:center;margin:8px 0 2px}
+#roompeers{font-size:13px;color:var(--fg);margin:6px 0 0;line-height:1.6}
+#roomctl{color:#7bffb0;border-color:#7bffb0}
+.peerlabel{font:600 11px var(--body)}
 /* The Kingdom: royal red, gold and parchment */
 body[data-map="castle"]{--bg:#7fc0ee;--panel:rgba(58,26,18,.93);--fg:#ffefc8;--muted:#d9b37a;--line:rgba(255,215,120,.45);--gold:#ffd166}
 body[data-map="castle"] .panel{border-color:rgba(255,215,120,.6);box-shadow:0 20px 60px rgba(0,0,0,.45),0 0 30px rgba(255,180,60,.2),inset 0 1px 0 rgba(255,230,170,.3)}
@@ -219,6 +228,7 @@ body[data-restored="1"] #skinsbtn{background:#ff2d95;border-color:#ff2d95;color:
         <div class="titlebtns">
           <button class="shopbtn" type="button" data-shop><span class="coin"></span>Skin shop</button>
           <button class="shopbtn mapbtn" type="button" data-map-toggle>Map: Space</button>
+          <button class="shopbtn roombtn" type="button" id="roomopen">Play together</button>
         </div>
       </div>
     </div>
@@ -246,6 +256,18 @@ body[data-restored="1"] #skinsbtn{background:#ff2d95;border-color:#ff2d95;color:
       </div>
     </div>
     <div id="caption"></div>
+    <div class="overlay" id="room" hidden>
+      <div class="panel">
+        <div class="shophead"><p class="eyebrow">Play together</p></div>
+        <p class="hint" id="roomintro">Same levels, same time. Make a room, tell your friend the code, and you will see each other swing.</p>
+        <div class="row"><input id="nick" type="text" maxlength="14" placeholder="Your name" aria-label="Your name" autocomplete="off"></div>
+        <div class="row"><input id="roomcode" type="text" maxlength="6" placeholder="Room code" aria-label="Room code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn" id="roomjoin" type="button">Join</button><button class="btn" id="roomcreate" type="button">New room</button></div>
+        <p id="roomcodebig" hidden></p>
+        <p id="roomstatus"></p>
+        <p id="roompeers"></p>
+        <div class="shopfoot"><button class="btn" id="roomleave" type="button" hidden>Leave room</button><button class="btn" id="roomclose" type="button">Back to game</button></div>
+      </div>
+    </div>
     <div class="overlay" id="shop" hidden>
       <div class="panel">
         <div class="shophead">
@@ -279,6 +301,7 @@ body[data-restored="1"] #skinsbtn{background:#ff2d95;border-color:#ff2d95;color:
       <button id="sound" type="button" aria-pressed="true">SFX</button>
       <button id="music" type="button" aria-pressed="true">Music</button>
       <button id="mapbtn" type="button" data-map-toggle>Map: Space</button>
+      <button id="roomctl" type="button" hidden>Room</button>
       <button id="skinsbtn" type="button"><span class="coin"></span>Skins</button>
       <button id="turbobtn" type="button" aria-pressed="false">&#9889; Super: Off</button>
     </div>
@@ -360,10 +383,11 @@ function hash(str){let h=5381;for(let i=0;i<str.length;i++)h=((h<<5)+h+str.charC
 
 let W=0,H=0,DPR=1,stars=[];
 const S={state:'title',level:1,best:1,attempt:1,grabs:0,t:0,endAt:0,camX:0,camY:0,shake:0,parts:[],trail:[],hold:false,nearest:null,sound:true,
-  anchors:[],bumpers:[],coinsArr:[],start:null,finish:null,deathY:540,shownTitle:false,coins:0,owned:['classic'],skin:'classic',skinAqua:'diver',map:'space',shop:false,earned:0,apocUnlocked:false,apocLevel:1,apocDone:false,cut:null,turbo:false,turboUnlocked:false,skinClock:'gear',skinGarden:'fairy',clockUnlocked:false,gardenUnlocked:false,portal:null,portalSpot:null,clockLevel:1,gardenLevel:1,zombieUnlocked:false,zombieDone:false,horde:null,fall:null,rifle:null,slowZ:false,slowZUnlocked:false,castleUnlocked:false,skinCastle:'squire',castleLevel:1,stationUnlocked:false,stationLevel:1,pet:'',petsOwned:[],boss:null};
+  anchors:[],bumpers:[],coinsArr:[],start:null,finish:null,deathY:540,shownTitle:false,coins:0,owned:['classic'],skin:'classic',skinAqua:'diver',map:'space',shop:false,earned:0,apocUnlocked:false,apocLevel:1,apocDone:false,cut:null,turbo:false,turboUnlocked:false,skinClock:'gear',skinGarden:'fairy',clockUnlocked:false,gardenUnlocked:false,portal:null,portalSpot:null,clockLevel:1,gardenLevel:1,zombieUnlocked:false,zombieDone:false,horde:null,fall:null,rifle:null,slowZ:false,slowZUnlocked:false,castleUnlocked:false,skinCastle:'squire',castleLevel:1,stationUnlocked:false,stationLevel:1,pet:'',petsOwned:[],boss:null,room:null};
 const P={x:0,y:0,vx:0,vy:0,hook:null,len:0,legPh:0,landed:false};
 
-const rnd=(a,b)=>a+Math.random()*(b-a);
+let R=Math.random;const rnd=(a,b)=>a+R()*(b-a);
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 function loadN(k,d){try{const v=parseInt(localStorage.getItem(k)||'',10);return isNaN(v)?d:v;}catch(e){return d;}}
 function loadS(k,d){try{return localStorage.getItem(k)||d;}catch(e){return d;}}
 function save(){try{
@@ -643,16 +667,17 @@ document.addEventListener('visibilitychange',()=>{syncMusic();if(!AC)return;try{
 // ---- Level ----
 function genLevel(n,cnt){
   S.anchors=[];S.bumpers=[];S.coinsArr=[];
+  if(S.room)R=mulberry(hash(S.room.code)+n*7919); // everyone in the room gets the identical level
   const count=cnt||Math.min(28,4+n);
   let x=230,baseY=-230,px=0,py=-26;
   for(let i=0;i<count;i++){
     const y=baseY+Math.sin(i*0.75+n*1.3)*(40+Math.min(n*6,80))+rnd(-30,30);
     S.anchors.push({x,y});
     const gap=rnd(190,240)+Math.min(n*4,60);
-    if(n>=4&&i>=1&&i<count-1&&Math.random()<0.2){
+    if(n>=4&&i>=1&&i<count-1&&R()<0.2){
       S.bumpers.push({x:x+gap*0.5+rnd(-30,30),y:y+rnd(340,440),r:26});
     }
-    if(i>=1&&Math.random()<0.65){
+    if(i>=1&&R()<0.65){
       const cx=px+(x-px)*0.5,cy=Math.max(py,y)+rnd(120,260);
       S.coinsArr.push({x:cx,y:cy,got:false,ph:Math.random()*6});
     }
@@ -660,7 +685,7 @@ function genLevel(n,cnt){
   }
   S.start={x:-90,y:0,w:180};
   S.finish={x:x+40,y:40,w:260};
-  S.deathY=540;
+  S.deathY=540;R=Math.random;
   // the secret: a gap you can fall through, under the 4th hook of every Space and Aqua level
   S.portalSpot=null;
   if(S.map==='space'||S.map==='aqua'){const a=S.anchors[Math.min(3,S.anchors.length-1)];S.portalSpot={x:a.x+rnd(-30,30),gap:S.map==='space'?66:60,to:S.map==='space'?'clock':'garden'};}
@@ -678,7 +703,7 @@ function resetPlayer(){
   S.camX=P.x-W*0.35;S.camY=P.y-H*0.55;
 }
 function prepLevel(){
-  if(S.map==='zombie')genLevel(14,60);else genLevel(S.map==='apoc'?(S.apocDone?4+S.apocLevel:3+S.apocLevel*2):S.map==='clock'?S.clockLevel:S.map==='garden'?S.gardenLevel:S.map==='castle'?S.castleLevel:S.map==='station'?S.stationLevel:S.level);
+  if(S.room)genLevel(S.room.level);else if(S.map==='zombie')genLevel(14,60);else genLevel(S.map==='apoc'?(S.apocDone?4+S.apocLevel:3+S.apocLevel*2):S.map==='clock'?S.clockLevel:S.map==='garden'?S.gardenLevel:S.map==='castle'?S.castleLevel:S.map==='station'?S.stationLevel:S.level);
   resetPlayer();if(S.map==='apoc')apocSetup();bossSetup();}
 function startLevel(){
   prepLevel();
@@ -727,6 +752,7 @@ function win(){
     if(S.apocLevel>=5&&!S.apocDone){save();startCutscene();return;}
     S.apocLevel=(S.apocLevel>=5&&!S.apocDone)?1:S.apocLevel+1;save();return;
   }
+  if(S.room){winsub.textContent='Room level '+S.room.level+' in '+S.grabs+(S.grabs===1?' grab':' grabs');S.room.level++;save();return;}
   winsub.textContent=(S.map==='clock'?'Clockwork ':S.map==='garden'?'Garden ':S.map==='castle'?'Kingdom ':S.map==='station'?'Station ':'Level ')+curLevel()+' in '+S.grabs+(S.grabs===1?' grab':' grabs');
   if(S.map==='clock')S.clockLevel++;else if(S.map==='garden')S.gardenLevel++;else if(S.map==='castle')S.castleLevel++;else if(S.map==='station')S.stationLevel++;else{S.level++;if(S.level>S.best)S.best=S.level;}save();
 }
@@ -746,7 +772,7 @@ function die(){
   deadsub.textContent=(S.map==='zombie'?'Eaten':(S.map==='station'?'Station ':'Level ')+curLevel())+' · attempt '+S.attempt;document.getElementById('deadtitle').textContent=S.map==='zombie'?'EATEN ALIVE':S.map==='station'?'LOST IN SPACE':'YOU FELL';
   if(S.map==='zombie'){flash('EATEN!','coral');burst(P.x,P.y,'#8fbf5a',24,200,0.8);}
 }
-function updateHud(){levelEl.textContent=S.map==='zombie'?'RUN':S.map==='apoc'?(S.apocDone?S.apocLevel:Math.min(5,S.apocLevel)+'/5'):curLevel();bestEl.textContent=S.best;coinsEl.textContent=S.coins;shopCoins.textContent=S.coins;}
+function updateHud(){levelEl.textContent=S.room?S.room.level:S.map==='zombie'?'RUN':S.map==='apoc'?(S.apocDone?S.apocLevel:Math.min(5,S.apocLevel)+'/5'):curLevel();bestEl.textContent=S.best;coinsEl.textContent=S.coins;shopCoins.textContent=S.coins;}
 
 // ---- Shop ----
 const cards={};
@@ -837,6 +863,72 @@ turboSw.addEventListener('click',()=>setTurbo(!S.turbo));
 function setSlowZ(on){S.slowZ=!!on;save();syncTurboUI();flash(S.slowZ?'ZOMBIES: SLOW':'ZOMBIES: HUNGRY',S.slowZ?'mint':'coral');beep(S.slowZ?240:520,0.15,'square',0.06);}
 slowSw.addEventListener('click',()=>setSlowZ(!S.slowZ));
 turboBtn.addEventListener('click',()=>setTurbo(!S.turbo));
+// ---- Play together: a shared room through the artifact's live presence ----
+const roomEl=$('room'),roomOpen=$('roomopen'),roomCtl=$('roomctl'),nickIn=$('nick'),roomCodeIn=$('roomcode'),roomStatus=$('roomstatus'),roomPeersEl=$('roompeers'),roomCodeBig=$('roomcodebig'),roomJoinBtn=$('roomjoin'),roomCreateBtn=$('roomcreate'),roomLeaveBtn=$('roomleave'),roomCloseBtn=$('roomclose');
+let ROOM=null,ROOM_READY=false,NR=null,ROOM_PEERS=[],roomUnsub=null,roomOpenFlag=false;const MP={nick:'',lastLv:{}};
+const normCode=v=>(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
+function roomUI(){
+  const inRoom=!!S.room;roomCtl.hidden=!inRoom;if(inRoom)roomCtl.textContent='Room '+S.room.code+' · '+(ROOM_PEERS.length+1);
+  roomLeaveBtn.hidden=!inRoom;roomCodeBig.hidden=!inRoom;if(inRoom)roomCodeBig.textContent=S.room.code;
+  roomJoinBtn.disabled=roomCreateBtn.disabled=inRoom||!ROOM;roomCodeIn.disabled=inRoom;
+  if(!ROOM_READY)roomStatus.textContent='Connecting…';
+  else if(!ROOM)roomStatus.textContent='Playing together needs you to be signed in on claude.ai and to open the game from a share invite (the Share menu), not the public link.';
+  else if(!inRoom)roomStatus.textContent='Make a room or type a friend\'s code.';
+  else roomStatus.textContent=ROOM_PEERS.length?ROOM_PEERS.length+(ROOM_PEERS.length===1?' friend is here. Same levels, race them!':' friends are here. Same levels, race them!'):'Waiting for a friend to join with the code above…';
+  renderPeerList();
+}
+function renderPeerList(){
+  if(!S.room){roomPeersEl.textContent='';return;}
+  const rows=ROOM_PEERS.map(p=>{const pr=p.presence||{};return (String(pr.nm||'Someone').slice(0,14))+' · level '+(pr.lv||1);});
+  roomPeersEl.textContent=rows.join('   ');
+}
+function openRoomPanel(){roomEl.hidden=false;roomOpenFlag=true;S.hold=false;release();nickIn.value=MP.nick;roomUI();}
+function closeRoom(){roomEl.hidden=true;roomOpenFlag=false;}
+async function joinRoom(code){
+  code=normCode(code);if(code.length<3){roomStatus.textContent='A code is 3 to 6 letters or numbers.';return;}
+  if(!ROOM)return;MP.nick=(nickIn.value||'').trim().slice(0,14)||'Player';try{localStorage.setItem('hook-hero-nick',MP.nick);}catch(e){}
+  roomStatus.textContent='Joining '+code+'…';
+  try{NR=await ROOM.join('hh-'+code.toLowerCase());}catch(e){NR=null;roomStatus.textContent='Could not join ('+(e&&e.code||'error')+'). Try again.';return;}
+  S.room={code,level:1};ROOM_PEERS=[];MP.lastLv={};
+  roomUnsub=NR.onPeers(ch=>{ROOM_PEERS=ch.peers.filter(pp=>!pp.sameTab);
+    for(const pp of ROOM_PEERS){const pr=pp.presence||{},lv=pr.lv|0,was=MP.lastLv[pp.peer]||0;if(lv>was&&was>0)flash(String(pr.nm||'Someone').slice(0,14)+' CLEARED LEVEL '+was+'!','mint');MP.lastLv[pp.peer]=lv;}
+    roomUI();},()=>{});
+  if(S.map!=='space')setMap('space');else startLevel();
+  roomUI();flash('ROOM '+code,'gold');beep(660,0.12,'square',0.06);setTimeout(()=>beep(990,0.15,'square',0.06),120);
+}
+function leaveRoom(quiet){
+  if(!S.room)return;if(roomUnsub){try{roomUnsub();}catch(e){}roomUnsub=null;}
+  if(NR){try{NR.leave().catch(()=>{});}catch(e){}NR=null;}
+  S.room=null;ROOM_PEERS=[];roomUI();if(!quiet){startLevel();flash('LEFT THE ROOM','coral');}
+}
+function sendPresence(){
+  if(!NR||!S.room)return;
+  NR.presence({x:Math.round(P.x),y:Math.round(P.y),vx:Math.round(P.vx),vy:Math.round(P.vy),hk:P.hook?S.anchors.indexOf(P.hook):-1,sk:wearing(),lv:S.room.level,st:S.state,nm:MP.nick,pet:S.pet||'',ts:Date.now()}).catch(()=>{});
+}
+function drawPeers(){
+  if(!S.room||!ROOM_PEERS.length)return;const now=Date.now();
+  for(const pp of ROOM_PEERS){const pr=pp.presence||{};if((pr.lv|0)!==S.room.level||typeof pr.x!=='number')continue;
+    const age=Math.min(0.25,Math.max(0,(now-pp.updatedAt)/1000)),x=pr.x+(pr.vx||0)*age,y=pr.y+(pr.vy||0)*age,hk=S.anchors[pr.hk|0],hooked=(pr.hk|0)>=0&&!!hk&&pr.st==='play';
+    const sk=SKINS.find(k=>k.id===pr.sk)||SKINS[0];
+    ctx.save();ctx.globalAlpha=pr.st==='dead'?0.25:0.6;
+    let a=-Math.PI/2,mode='fly';if(hooked){a=Math.atan2(hk.y-y,hk.x-x);mode='hook';}else if(pr.st==='ready'||pr.st==='title'){mode='stand';}
+    figure(ctx,x,y,a,sk,mode,{t:S.t,vx:pr.vx||0,vy:pr.vy||0,legPh:S.t*10,hx:hooked?hk.x:0,hy:hooked?hk.y:0,grabs:0});
+    if(pr.pet)drawPet(ctx,x-36,y-30,String(pr.pet),S.t,1);
+    ctx.globalAlpha=0.9;ctx.font='600 11px "Chakra Petch","Avenir Next",system-ui,sans-serif';ctx.textAlign='center';ctx.fillStyle='rgba(0,0,0,.55)';const nm=String(pr.nm||'Someone').slice(0,14),mt=ctx.measureText(nm),tw=(mt&&typeof mt.width==='number')?mt.width:nm.length*6.5;ctx.fillRect(x-tw/2-5,y-56,tw+10,15);ctx.fillStyle='#ffffff';ctx.fillText(nm,x,y-45);ctx.textAlign='start';
+    ctx.restore();}
+}
+roomOpen.addEventListener('click',e=>{e.stopPropagation();musicStart();openRoomPanel();});
+roomCtl.addEventListener('pointerdown',e=>e.stopPropagation());roomCtl.addEventListener('click',e=>{e.stopPropagation();openRoomPanel();});
+roomJoinBtn.addEventListener('click',()=>joinRoom(roomCodeIn.value));
+roomCreateBtn.addEventListener('click',()=>{const L='ABCDEFGHJKLMNPQRSTUVWXYZ';let c='';for(let i=0;i<4;i++)c+=L[Math.floor(Math.random()*L.length)];roomCodeIn.value=c;joinRoom(c);});
+roomLeaveBtn.addEventListener('click',()=>{leaveRoom(false);});
+roomCloseBtn.addEventListener('click',closeRoom);
+roomCodeIn.addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom(roomCodeIn.value);});
+(async()=>{try{MP.nick=localStorage.getItem('hook-hero-nick')||'';}catch(e){}
+  try{if(window.claude&&typeof window.claude.use==='function')ROOM=await window.claude.use('room');}catch(e){ROOM=null;}
+  ROOM_READY=true;roomUI();
+  try{const q=new URLSearchParams(location.search).get('room');if(q&&ROOM&&normCode(q).length>=3){roomCodeIn.value=normCode(q);openRoomPanel();}}catch(e){}
+})();
 function openShop(){S.shop=true;shopEl.hidden=false;S.hold=false;release();setMsg('');refreshShop();}
 function applyMapUI(){
   if(S.map==='space')delete document.body.dataset.map;else document.body.dataset.map=S.map;
@@ -847,6 +939,7 @@ function applyMapUI(){
 }
 function setMap(m){
   if(m===S.map)return;
+  if(S.room&&m!=='space')leaveRoom(true);
   if(m==='zombie'&&S.zombieDone)return; // Dead Earth is a one-time run
   S.map=m;applyMapUI();musicRestart();if(m==='aqua')loadAquaBuffer();syncMusic();save();
   if(S.state!=='title'){startLevel();}else{prepLevel();}
@@ -2318,6 +2411,7 @@ function draw(){
     for(let i=1;i<S.trail.length;i++){const a=i/S.trail.length;ctx.globalAlpha=a*(S.turbo?0.8:0.45);ctx.strokeStyle=S.turbo?(i%2?'#ffe14d':col):col;ctx.lineWidth=a*(S.turbo?5:3);
       ctx.beginPath();ctx.moveTo(S.trail[i-1].x,S.trail[i-1].y);ctx.lineTo(S.trail[i].x,S.trail[i].y);ctx.stroke();}
     ctx.globalAlpha=1;ctx.shadowBlur=0;
+    drawPeers();
     if(S.pet)drawPet(ctx,PET.x,PET.y,S.pet,S.t,P.vx<-40?-1:1);
     drawStick();
   }
@@ -2338,6 +2432,7 @@ function draw(){
 // ---- Loop ----
 let last=0;
 function frame(ts){
+  sendPresence();
   if(!last)last=ts;
   let dt=(ts-last)/1000;last=ts;if(dt>0.04)dt=0.04;
   update(dt);draw();
@@ -2347,7 +2442,7 @@ function frame(ts){
 // ---- Input ----
 function down(){
   musicStart();
-  if(S.shop)return;
+  if(S.shop||roomOpenFlag)return;
   if(S.state==='cut'||S.state==='portal'||S.state==='fall'||S.state==='rifle')return;
   if(S.state==='ended'){S.apocLevel=1;save();startLevel();return;}
   if(S.state==='win'){if(S.t-S.endAt>0.6){startLevel();}return;}
@@ -2357,10 +2452,12 @@ function down(){
   S.hold=true;tryGrab();
 }
 function up(){S.hold=false;release();}
-wrap.addEventListener('pointerdown',e=>{if(ctl.contains(e.target)||shopEl.contains(e.target))return;e.preventDefault();down();});
+wrap.addEventListener('pointerdown',e=>{if(ctl.contains(e.target)||shopEl.contains(e.target)||roomEl.contains(e.target))return;e.preventDefault();down();});
+roomEl.addEventListener('pointerdown',e=>e.stopPropagation());
 window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
 window.addEventListener('blur',up);
 window.addEventListener('keydown',e=>{
+  if(roomOpenFlag){if(e.code==='Escape')closeRoom();return;}
   if(S.shop){if(e.code==='Escape')closeShop();return;}
   if(e.code==='Space'||e.code==='ArrowUp'||e.code==='Enter'||e.code==='KeyW'){e.preventDefault();if(!e.repeat)down();}
 });
