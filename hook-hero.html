@@ -1855,7 +1855,11 @@ function drawBoss(){
   for(const [w,col] of [[46,'#1f6b40'],[34,'#2e8b57'],[16,'#8fd36b']]){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(tail.x-90,tail.y+10);c.lineTo(tail.x,tail.y+12);for(let i=1;i<A.length;i++){const p0=A[i-1],p1=A[i];c.quadraticCurveTo(p0.x+(p1.x-p0.x)*0.5,p0.y+12+Math.sin(S.t*2+i)*8,p1.x,p1.y+12);}c.lineTo(head.x+90,head.y+6);c.stroke();}
   // spines on every hook, scales between
   c.fillStyle='#1f6b40';for(let i=0;i<A.length;i++){const a=A[i];c.beginPath();c.moveTo(a.x-10,a.y-8);c.lineTo(a.x,a.y-30);c.lineTo(a.x+10,a.y-8);c.closePath();c.fill();}
-  c.strokeStyle='rgba(20,60,30,.5)';c.lineWidth=1.5;for(let i=1;i<A.length;i++){const p0=A[i-1],p1=A[i];for(let k=1;k<4;k++){const u=k/4,x=p0.x+(p1.x-p0.x)*u,y=p0.y+(p1.y-p0.y)*u+12;c.beginPath();c.arc(x,y,7,Math.PI*0.2,Math.PI*0.8);c.stroke();}}
+  // overlapping scales in two rows along the back, pale belly plates underneath
+  for(let i=1;i<A.length;i++){const p0=A[i-1],p1=A[i],segs=Math.max(4,Math.round(Math.hypot(p1.x-p0.x,p1.y-p0.y)/16));
+    for(let k=0;k<segs;k++){const u=k/segs,x=p0.x+(p1.x-p0.x)*u,y=p0.y+(p1.y-p0.y)*u+12;
+      for(const [row,oy] of [[0,-6],[1,4]]){const sx=x+(row?8:0);c.fillStyle=row?'#3fa86a':'#2e8b57';c.strokeStyle='#1f6b40';c.lineWidth=1.2;c.beginPath();c.arc(sx,y+oy,7,0,Math.PI);c.closePath();c.fill();c.stroke();}
+      c.fillStyle='#bfe6a3';c.strokeStyle='#7fae5a';c.lineWidth=1;c.beginPath();c.moveTo(x-7,y+15);c.quadraticCurveTo(x,y+21,x+7,y+15);c.lineTo(x+7,y+18);c.quadraticCurveTo(x,y+24,x-7,y+18);c.closePath();c.fill();c.stroke();}}
   // legs every 5th hook, wings at a third and two thirds
   c.strokeStyle='#2e8b57';c.lineWidth=9;for(let i=3;i<A.length-2;i+=5){const a=A[i],sw=Math.sin(S.t*3+i)*6;c.beginPath();c.moveTo(a.x-8,a.y+28);c.lineTo(a.x-14+sw,a.y+60);c.moveTo(a.x+8,a.y+28);c.lineTo(a.x+14-sw,a.y+60);c.stroke();c.fillStyle='#ffd166';for(const lx of[a.x-14+sw,a.x+14-sw]){c.beginPath();c.moveTo(lx-8,a.y+60);c.lineTo(lx,a.y+70);c.lineTo(lx+8,a.y+60);c.closePath();c.fill();}}
   for(const i of [Math.floor(A.length/3),Math.floor(A.length*2/3)]){const a=A[i],fl=Math.sin(S.t*4+i)*0.5;c.fillStyle='rgba(63,168,106,.85)';for(const sg of[-1,1]){c.beginPath();c.moveTo(a.x,a.y+6);c.quadraticCurveTo(a.x+sg*120,a.y-140-fl*80,a.x+sg*230,a.y-60-fl*120);c.lineTo(a.x+sg*180,a.y-10);c.lineTo(a.x+sg*90,a.y+10);c.closePath();c.fill();c.strokeStyle='#1f6b40';c.lineWidth=3;c.beginPath();c.moveTo(a.x,a.y+6);c.lineTo(a.x+sg*230,a.y-60-fl*120);c.moveTo(a.x,a.y+6);c.lineTo(a.x+sg*180,a.y-10);c.stroke();}}
@@ -1886,8 +1890,9 @@ function drawStationModule(x,y,t){
   ctx.restore();
 }
 function drawStationBackdrop(){
-  if(!stationScene){stationScene={debris:[],sats:[]};for(let i=0;i<18;i++)stationScene.debris.push({x:Math.random(),y:Math.random(),par:0.15+Math.random()*0.5,r:Math.random()*6.28,sz:3+Math.random()*7,sp:(Math.random()-0.5)*1.2});
-    for(let i=0;i<3;i++)stationScene.sats.push({x:Math.random(),y:0.1+Math.random()*0.5,par:0.08+i*0.04,sp:4+i*3});}
+  if(!stationScene){stationScene={debris:[],sats:[],sparks:[],last:S.t,rocketT:2,shuttle:{x:-0.4,y:0.22},cometT:6};for(let i=0;i<26;i++)stationScene.debris.push({x:Math.random(),y:Math.random(),par:0.15+Math.random()*0.5,r:Math.random()*6.28,sz:3+Math.random()*7,sp:(Math.random()-0.5)*1.2});
+    for(let i=0;i<6;i++)stationScene.sats.push({x:Math.random(),y:0.06+Math.random()*0.55,par:0.06+i*0.03,sp:3+i*2.5,ph:i});}
+  const sc=stationScene,sdt=Math.min(0.05,Math.max(0,S.t-sc.last));sc.last=S.t;
   ctx.fillStyle='#02030a';ctx.fillRect(0,0,W,H);
   for(const st of stars){const sx=(((st.x*W)-S.camX*st.par*0.3)%W+W)%W,sy=(((st.y*H)-S.camY*st.par*0.3)%H+H)%H;ctx.fillStyle='rgba(255,255,255,'+(0.5+0.5*st.par).toFixed(2)+')';ctx.fillRect(sx,sy,st.s,st.s);}
   // nebula
@@ -1899,10 +1904,35 @@ function drawStationBackdrop(){
   ctx.fillStyle='rgba(255,220,140,.7)';for(let i=0;i<30;i++){const a=-Math.PI*0.5+(i-15)*0.05+S.t*0.004,rr=er*(0.86+((i*7)%5)*0.02);ctx.fillRect(ex+Math.cos(a)*rr,ey+Math.sin(a)*rr,1.5,1.5);}
   // the moon
   ctx.fillStyle='#d9dee8';ctx.beginPath();ctx.arc(W*0.85-((S.camX*0.015)%W),H*0.15,22,0,6.283);ctx.fill();ctx.fillStyle='rgba(0,0,0,.15)';for(const [ox,oy,r] of [[-6,-4,5],[7,5,4],[2,-9,3]]){ctx.beginPath();ctx.arc(W*0.85-((S.camX*0.015)%W)+ox,H*0.15+oy,r,0,6.283);ctx.fill();}
-  // station modules strung along the level
-  const span=W*2.6;for(let k=0;k<2;k++){const sx=(((W*0.5+k*span/2)-S.camX*0.15)%span+span)%span-W*0.8,sy=H*(0.28+k*0.25)-((S.camY*0.08)%60);drawStationModule(sx,sy,S.t+k);}
+  // aurora over the limb, lightning in the night clouds
+  ctx.save();ctx.globalCompositeOperation='lighter';for(let i=0;i<5;i++){const a0=-Math.PI*0.5-0.9+i*0.08,wob=Math.sin(S.t*0.8+i)*0.03;ctx.strokeStyle='rgba(80,255,160,'+(0.08+0.05*Math.sin(S.t*1.3+i)).toFixed(3)+')';ctx.lineWidth=14;ctx.beginPath();ctx.arc(ex,ey,er*1.06+i*5,a0+wob,a0+0.9+wob);ctx.stroke();}ctx.restore();
+  if(Math.sin(S.t*7.3)>0.985){const la=-Math.PI*0.5+Math.sin(S.t)*0.5;ctx.fillStyle='rgba(220,235,255,.8)';ctx.beginPath();ctx.arc(ex+Math.cos(la)*er*0.82,ey+Math.sin(la)*er*0.82,26,0,6.283);ctx.fill();}
+  // a rocket climbing out of the atmosphere every so often
+  sc.rocketT-=sdt;if(sc.rocketT<=0){sc.rocketT=14;sc.rocket={t:0,a:-Math.PI*0.5+rnd(-0.6,0.6)};}
+  if(sc.rocket){const r=sc.rocket;r.t+=sdt;const u=r.t/9,rr=er*(0.98+u*1.4),rx=ex+Math.cos(r.a-u*0.25)*rr,ry=ey+Math.sin(r.a-u*0.25)*rr;
+    for(let k=1;k<14;k++){const uu=Math.max(0,u-k*0.012),rr2=er*(0.98+uu*1.4),tx=ex+Math.cos(r.a-uu*0.25)*rr2,ty=ey+Math.sin(r.a-uu*0.25)*rr2;ctx.fillStyle='rgba(255,255,255,'+(0.5-k*0.035).toFixed(2)+')';ctx.beginPath();ctx.arc(tx,ty,4+k*1.2,0,6.283);ctx.fill();}
+    ctx.save();ctx.translate(rx,ry);ctx.rotate(r.a-u*0.25+Math.PI/2);ctx.fillStyle='#f3f0ff';ctx.fillRect(-4,-14,8,22);ctx.fillStyle='#c0392b';ctx.beginPath();ctx.moveTo(-4,-14);ctx.lineTo(0,-22);ctx.lineTo(4,-14);ctx.closePath();ctx.fill();ctx.fillStyle='#ffd166';ctx.shadowColor='#ff8a1f';ctx.shadowBlur=14;ctx.beginPath();ctx.moveTo(-4,8);ctx.lineTo(0,22+Math.random()*8);ctx.lineTo(4,8);ctx.closePath();ctx.fill();ctx.shadowBlur=0;ctx.restore();if(u>1)sc.rocket=null;}
+  // a comet now and then
+  sc.cometT-=sdt;if(sc.cometT<=0){sc.cometT=22;sc.comet={t:0,y:0.1+Math.random()*0.4};}
+  if(sc.comet){const cm=sc.comet;cm.t+=sdt;const cx2=W*1.1-cm.t*W*0.35,cy2=cm.y*H+cm.t*40;const cg=ctx.createLinearGradient(cx2,cy2,cx2+160,cy2-50);cg.addColorStop(0,'rgba(200,230,255,.9)');cg.addColorStop(1,'rgba(200,230,255,0)');ctx.strokeStyle=cg;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(cx2,cy2);ctx.lineTo(cx2+160,cy2-50);ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(cx2,cy2,4,0,6.283);ctx.fill();if(cm.t>4.5)sc.comet=null;}
+  // station modules strung along the level, with a spinning habitat ring and a radar dish
+  const span=W*2.6;for(let k=0;k<2;k++){const sx=(((W*0.5+k*span/2)-S.camX*0.15)%span+span)%span-W*0.8,sy=H*(0.28+k*0.25)-((S.camY*0.08)%60);drawStationModule(sx,sy,S.t+k);
+    if(k===0){ctx.save();ctx.translate(sx,sy-95);ctx.rotate(S.t*0.35);ctx.strokeStyle='#aab3bd';ctx.lineWidth=9;ctx.beginPath();ctx.ellipse(0,0,70,26,0,0,6.283);ctx.stroke();ctx.strokeStyle='#5a6475';ctx.lineWidth=3;for(let q=0;q<6;q++){const an=q/6*6.283;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(an)*70,Math.sin(an)*26);ctx.stroke();}ctx.fillStyle='#8fd3ff';for(let q=0;q<12;q++){const an=q/12*6.283;ctx.beginPath();ctx.arc(Math.cos(an)*70,Math.sin(an)*26,2.2,0,6.283);ctx.fill();}ctx.restore();ctx.strokeStyle='#8a94a6';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(sx,sy-22);ctx.lineTo(sx,sy-70);ctx.stroke();}
+    else{ctx.save();ctx.translate(sx-150,sy-40);ctx.rotate(Math.sin(S.t*0.5)*0.6);ctx.fillStyle='#d9dee8';ctx.beginPath();ctx.ellipse(0,0,26,12,0,0,6.283);ctx.fill();ctx.strokeStyle='#5a6475';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-22);ctx.stroke();ctx.fillStyle='#c0392b';ctx.beginPath();ctx.arc(0,-24,3,0,6.283);ctx.fill();ctx.restore();}
+    // astronauts welding on the truss, sparks flying
+    for(const [ox,oy] of [[-120,-30],[160,30]]){const ax=sx+ox,ay=sy+oy+Math.sin(S.t*0.7+ox)*4;ctx.strokeStyle='#f3f0ff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(ax,ay+14);ctx.moveTo(ax,ay+4);ctx.lineTo(ax+12,ay-2);ctx.moveTo(ax,ay+4);ctx.lineTo(ax-8,ay+12);ctx.moveTo(ax,ay+14);ctx.lineTo(ax-6,ay+24);ctx.moveTo(ax,ay+14);ctx.lineTo(ax+6,ay+24);ctx.stroke();ctx.fillStyle='#f3f0ff';ctx.beginPath();ctx.arc(ax,ay-6,5,0,6.283);ctx.fill();ctx.fillStyle='#8fd3ff';ctx.beginPath();ctx.arc(ax+1,ay-6,3,0,6.283);ctx.fill();
+      ctx.fillStyle='#8a94a6';ctx.fillRect(ax-7,ay-2,5,12);
+      if(Math.sin(S.t*9+ox)>0.2){ctx.fillStyle='#fff';ctx.shadowColor='#8fd3ff';ctx.shadowBlur=12;ctx.beginPath();ctx.arc(ax+14,ay-3,2.5,0,6.283);ctx.fill();ctx.shadowBlur=0;for(let q=0;q<3;q++)sc.sparks.push({x:ax+14,y:ay-3,vx:rnd(-60,60),vy:rnd(-60,60),life:rnd(0.3,0.7)});}}
+  }
+  for(let i=sc.sparks.length-1;i>=0;i--){const q=sc.sparks[i];q.life-=sdt;q.x+=q.vx*sdt;q.y+=q.vy*sdt;if(q.life<=0){sc.sparks.splice(i,1);continue;}ctx.fillStyle='rgba(255,230,150,'+Math.min(1,q.life*2).toFixed(2)+')';ctx.fillRect(q.x,q.y,2,2);}
+  if(sc.sparks.length>120)sc.sparks.splice(0,sc.sparks.length-120);
+  // a shuttle crossing with its thrusters lit
+  {const sh=sc.shuttle;sh.x+=0.05*sdt;if(sh.x>1.4){sh.x=-0.4;sh.y=0.1+Math.random()*0.4;}const px=sh.x*W,py=sh.y*H+Math.sin(S.t)*6;ctx.save();ctx.translate(px,py);ctx.fillStyle='#e6ebf2';ctx.beginPath();ctx.moveTo(-30,0);ctx.lineTo(18,-8);ctx.lineTo(32,0);ctx.lineTo(18,8);ctx.closePath();ctx.fill();ctx.fillStyle='#2a2a3a';ctx.beginPath();ctx.moveTo(14,-7);ctx.lineTo(26,-2);ctx.lineTo(14,-2);ctx.closePath();ctx.fill();ctx.fillStyle='#c0392b';ctx.fillRect(-30,-3,8,6);ctx.fillStyle='#aab3bd';ctx.beginPath();ctx.moveTo(-10,0);ctx.lineTo(-22,-18);ctx.lineTo(-4,-6);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(-10,0);ctx.lineTo(-22,18);ctx.lineTo(-4,6);ctx.closePath();ctx.fill();
+    ctx.fillStyle='rgba(143,211,255,.9)';ctx.shadowColor='#8fd3ff';ctx.shadowBlur=14;ctx.beginPath();ctx.moveTo(-30,-4);ctx.lineTo(-52-Math.random()*14,0);ctx.lineTo(-30,4);ctx.closePath();ctx.fill();ctx.shadowBlur=0;ctx.restore();}
+  // a supply capsule nosing into the docking ring
+  {const dk=(((W*0.5)-S.camX*0.15)%span+span)%span-W*0.8,dy=H*0.28-((S.camY*0.08)%60)-50,u=(Math.sin(S.t*0.25)+1)/2,cx3=dk+70-u*40;ctx.fillStyle='#d9dee8';ctx.beginPath();ctx.moveTo(cx3,dy-12);ctx.lineTo(cx3+34,dy-18);ctx.lineTo(cx3+34,dy+18);ctx.lineTo(cx3,dy+12);ctx.closePath();ctx.fill();ctx.fillStyle='#1b3a8a';ctx.fillRect(cx3+36,dy-4,22,8);if(u>0.9){ctx.fillStyle='#7bffb0';ctx.beginPath();ctx.arc(cx3-6,dy,3,0,6.283);ctx.fill();}}
   // satellites and debris
-  for(const st of stationScene.sats){const sx=(((st.x*W)+S.t*st.sp-S.camX*st.par)%(W+100)+(W+100))%(W+100)-50,sy=st.y*H;ctx.fillStyle='#aab3bd';ctx.fillRect(sx-6,sy-6,12,12);ctx.fillStyle='#1b3a8a';ctx.fillRect(sx-30,sy-3,20,6);ctx.fillRect(sx+10,sy-3,20,6);}
+  for(const st of stationScene.sats){const sx=(((st.x*W)+S.t*st.sp-S.camX*st.par)%(W+100)+(W+100))%(W+100)-50,sy=st.y*H;ctx.fillStyle='#aab3bd';ctx.fillRect(sx-6,sy-6,12,12);ctx.fillStyle='#1b3a8a';ctx.fillRect(sx-30,sy-3,20,6);ctx.fillRect(sx+10,sy-3,20,6);ctx.strokeStyle='#8a94a6';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(sx,sy-6);ctx.lineTo(sx,sy-16);ctx.stroke();if(Math.sin(S.t*3+st.ph)>0){ctx.fillStyle='#ff3b3b';ctx.beginPath();ctx.arc(sx,sy-17,2,0,6.283);ctx.fill();}}
   for(const d of stationScene.debris){const dx=(((d.x*W)-S.camX*d.par)%W+W)%W,dy=(((d.y*H)-S.camY*d.par)%H+H)%H;ctx.save();ctx.translate(dx,dy);ctx.rotate(d.r+S.t*d.sp);ctx.fillStyle='#8a94a6';ctx.fillRect(-d.sz/2,-d.sz/4,d.sz,d.sz/2);ctx.restore();}
   // a drifting astronaut on a tether
   {const ax=(((W*0.3)-S.camX*0.2)%(W+200)+(W+200))%(W+200)-100,ay=H*0.6+Math.sin(S.t*0.6)*20;ctx.strokeStyle='#dfe9ff';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(ax-60,ay-80);ctx.quadraticCurveTo(ax-30,ay-10,ax,ay);ctx.stroke();ctx.save();ctx.translate(ax,ay);ctx.rotate(Math.sin(S.t*0.5)*0.6);ctx.fillStyle='#f3f0ff';ctx.beginPath();ctx.arc(0,-12,7,0,6.283);ctx.fill();ctx.fillStyle='#8fd3ff';ctx.beginPath();ctx.arc(1,-12,4.5,0,6.283);ctx.fill();ctx.strokeStyle='#f3f0ff';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,-5);ctx.lineTo(0,10);ctx.moveTo(0,-2);ctx.lineTo(-10,6);ctx.moveTo(0,-2);ctx.lineTo(10,-8);ctx.moveTo(0,10);ctx.lineTo(-7,22);ctx.moveTo(0,10);ctx.lineTo(8,20);ctx.stroke();ctx.restore();}
