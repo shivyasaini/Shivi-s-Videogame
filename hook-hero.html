@@ -261,7 +261,7 @@ body[data-restored="1"] #skinsbtn{background:#ff2d95;border-color:#ff2d95;color:
     <div class="overlay" id="room" hidden>
       <div class="panel">
         <div class="shophead"><p class="eyebrow">Play together</p></div>
-        <p class="hint" id="roomintro">Same levels, same time. Make a room, tell your friend the code, and you will see each other swing.</p>
+        <p class="hint" id="roomintro">Make a room and tell your friend the code. Everyone with the code gets the exact same levels and a timer, so you can race. If you are both signed in to claude.ai and your friend opened the game from a Share-menu invite, you also see each other swing live.</p>
         <div class="row"><input id="nick" type="text" maxlength="14" placeholder="Your name" aria-label="Your name" autocomplete="off"></div>
         <div class="row"><input id="roomcode" type="text" maxlength="6" placeholder="Room code" aria-label="Room code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn" id="roomjoin" type="button">Join</button><button class="btn" id="roomcreate" type="button">New room</button></div>
         <p id="roomcodebig" hidden></p>
@@ -701,7 +701,7 @@ function genLevel(n,cnt){
 }
 function resetPlayer(){
   P.x=0;P.y=-26;P.vx=0;P.vy=0;P.hook=null;P.len=0;P.landed=false;
-  S.trail=[];S.parts=[];S.grabs=0;S.hold=false;S.suck=false;PET.x=P.x-40;PET.y=P.y-30;S.catUsed=false;S.hopUsed=false;S.petShots=[];S.petFire=3;
+  S.trail=[];S.parts=[];S.grabs=0;S.hold=false;S.suck=false;PET.x=P.x-40;PET.y=P.y-30;if(S.room)S.room.t0=0;S.catUsed=false;S.hopUsed=false;S.petShots=[];S.petFire=3;
   if(S.map==='zombie')S.horde=makeHorde(-820);
   S.camX=P.x-W*0.35;S.camY=P.y-H*0.55;
 }
@@ -757,7 +757,7 @@ function win(){
     if(S.apocLevel>=5&&!S.apocDone){save();startCutscene();return;}
     S.apocLevel=(S.apocLevel>=5&&!S.apocDone)?1:S.apocLevel+1;save();return;
   }
-  if(S.room){winsub.textContent='Room level '+S.room.level+' in '+S.grabs+(S.grabs===1?' grab':' grabs');S.room.level++;save();return;}
+  if(S.room){const tm=S.room.t0?(S.t-S.room.t0):0;winsub.textContent=(S.room.offline?'Race ':'Room ')+S.room.code+' · level '+S.room.level+' in '+tm.toFixed(1)+' s · '+S.grabs+(S.grabs===1?' grab':' grabs');S.room.level++;S.room.t0=0;save();return;}
   winsub.textContent=(S.map==='clock'?'Clockwork ':S.map==='garden'?'Garden ':S.map==='castle'?'Kingdom ':S.map==='station'?'Station ':'Level ')+curLevel()+' in '+S.grabs+(S.grabs===1?' grab':' grabs');
   if(S.map==='clock')S.clockLevel++;else if(S.map==='garden')S.gardenLevel++;else if(S.map==='castle')S.castleLevel++;else if(S.map==='station')S.stationLevel++;else{S.level++;if(S.level>S.best)S.best=S.level;}save();
 }
@@ -897,11 +897,12 @@ const roomEl=$('room'),roomOpen=$('roomopen'),roomCtl=$('roomctl'),nickIn=$('nic
 let ROOM=null,ROOM_READY=false,NR=null,ROOM_PEERS=[],roomUnsub=null,roomOpenFlag=false;const MP={nick:'',lastLv:{}};
 const normCode=v=>(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
 function roomUI(){
-  const inRoom=!!S.room;roomCtl.hidden=!inRoom;if(inRoom)roomCtl.textContent='Room '+S.room.code+' · '+(ROOM_PEERS.length+1);
+  const inRoom=!!S.room;roomCtl.hidden=!inRoom;if(inRoom)roomCtl.textContent=(S.room.offline?'Race ':'Room ')+S.room.code+' · L'+S.room.level+(S.room.offline?'':' · '+(ROOM_PEERS.length+1)+'p');
   roomLeaveBtn.hidden=!inRoom;roomCodeBig.hidden=!inRoom;if(inRoom)roomCodeBig.textContent=S.room.code;
-  roomJoinBtn.disabled=roomCreateBtn.disabled=inRoom||!ROOM;roomCodeIn.disabled=inRoom;roomRetryBtn.hidden=!(ROOM_READY&&!ROOM);
-  if(!ROOM_READY)roomStatus.textContent='Connecting…';
-  else if(!ROOM)roomStatus.textContent='Playing together needs you to be signed in on claude.ai and to open the game from a share invite (the Share menu), not the public link.';
+  roomJoinBtn.disabled=roomCreateBtn.disabled=inRoom;roomCodeIn.disabled=inRoom;roomRetryBtn.hidden=!(ROOM_READY&&!ROOM);
+  if(inRoom&&S.room.offline)roomStatus.textContent='Race mode: anyone who types '+S.room.code+' gets these exact levels. Your time shows in the corner; compare times with your friend. (Live view of each other needs both of you signed in and invited from the Share menu.)';
+  else if(!ROOM_READY)roomStatus.textContent='Connecting…';
+  else if(!ROOM)roomStatus.textContent='Race by code works for everyone. Seeing each other live is off in this view: it needs a claude.ai sign-in and an invite from the Share menu.';
   else if(!inRoom)roomStatus.textContent='Make a room or type a friend\'s code.';
   else roomStatus.textContent=ROOM_PEERS.length?ROOM_PEERS.length+(ROOM_PEERS.length===1?' friend is here. Same levels, race them!':' friends are here. Same levels, race them!'):'Waiting for a friend to join with the code above…';
   renderPeerList();
@@ -915,10 +916,11 @@ function openRoomPanel(){roomEl.hidden=false;roomOpenFlag=true;S.hold=false;rele
 function closeRoom(){roomEl.hidden=true;roomOpenFlag=false;}
 async function joinRoom(code){
   code=normCode(code);if(code.length<3){roomStatus.textContent='A code is 3 to 6 letters or numbers.';return;}
-  if(!ROOM)return;MP.nick=(nickIn.value||'').trim().slice(0,14)||'Player';try{localStorage.setItem('hook-hero-nick',MP.nick);}catch(e){}
+  MP.nick=(nickIn.value||'').trim().slice(0,14)||'Player';try{localStorage.setItem('hook-hero-nick',MP.nick);}catch(e){}
+  if(!ROOM){S.room={code,level:1,offline:true,t0:0,last:0};ROOM_PEERS=[];NR=null;if(S.map!=='space')setMap('space');else startLevel();roomUI();flash('RACE '+code,'gold');beep(660,0.12,'square',0.06);return;}
   roomStatus.textContent='Joining '+code+'…';
-  try{NR=await ROOM.join('hh-'+code.toLowerCase());}catch(e){NR=null;roomStatus.textContent='Could not join ('+(e&&e.code||'error')+'). Try again.';return;}
-  S.room={code,level:1};ROOM_PEERS=[];MP.lastLv={};
+  try{NR=await ROOM.join('hh-'+code.toLowerCase());}catch(e){NR=null;S.room={code,level:1,offline:true,t0:0,last:0};ROOM_PEERS=[];if(S.map!=='space')setMap('space');else startLevel();roomUI();roomStatus.textContent='Live link refused ('+(e&&e.code||'error')+'), so this is race mode: same levels and a timer for everyone with the code.';flash('RACE '+code,'gold');return;}
+  S.room={code,level:1,t0:0,last:0};ROOM_PEERS=[];MP.lastLv={};
   roomUnsub=NR.onPeers(ch=>{ROOM_PEERS=ch.peers.filter(pp=>!pp.sameTab);
     for(const pp of ROOM_PEERS){const pr=pp.presence||{},lv=pr.lv|0,was=MP.lastLv[pp.peer]||0;if(lv>was&&was>0)flash(String(pr.nm||'Someone').slice(0,14)+' CLEARED LEVEL '+was+'!','mint');MP.lastLv[pp.peer]=lv;}
     roomUI();},()=>{});
@@ -930,6 +932,7 @@ function leaveRoom(quiet){
   if(NR){try{NR.leave().catch(()=>{});}catch(e){}NR=null;}
   S.room=null;ROOM_PEERS=[];roomUI();if(!quiet){startLevel();flash('LEFT THE ROOM','coral');}
 }
+function roomTick(){if(!S.room)return;if(S.state==='play'){if(!S.room.t0)S.room.t0=S.t;const el=S.t-S.room.t0;if(Math.floor(el*10)!==Math.floor((S.room.last||0)*10)){S.room.last=el;roomCtl.textContent=(S.room.offline?'Race ':'Room ')+S.room.code+' · L'+S.room.level+' · '+el.toFixed(1)+'s';}}}
 function sendPresence(){
   if(!NR||!S.room)return;
   NR.presence({x:Math.round(P.x),y:Math.round(P.y),vx:Math.round(P.vx),vy:Math.round(P.vy),hk:P.hook?S.anchors.indexOf(P.hook):-1,sk:wearing(),lv:S.room.level,st:S.state,nm:MP.nick,pet:S.pet||'',ts:Date.now()}).catch(()=>{});
@@ -2499,7 +2502,7 @@ function draw(){
 // ---- Loop ----
 let last=0;
 function frame(ts){
-  sendPresence();
+  sendPresence();roomTick();
   if(!last)last=ts;
   let dt=(ts-last)/1000;last=ts;if(dt>0.04)dt=0.04;
   update(dt);draw();
