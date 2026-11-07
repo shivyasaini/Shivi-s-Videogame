@@ -267,6 +267,16 @@ body[data-restored="1"] #skinsbtn{background:#ff2d95;border-color:#ff2d95;color:
         <p id="roomcodebig" hidden></p>
         <p id="roomstatus"></p>
         <p id="roompeers"></p>
+        <div id="raceboard" hidden>
+          <p class="eyebrow" style="margin-top:12px">Leaderboard</p>
+          <pre id="boardlist" style="font:600 13px var(--body);white-space:pre-wrap;margin:6px 0 0;color:var(--fg)"></pre>
+          <div class="row"><input id="friendname" type="text" maxlength="14" placeholder="Friend" aria-label="Friend name"><input id="friendlvl" type="number" min="1" max="99" placeholder="Lvl" aria-label="Level" style="max-width:70px;flex:0 0 70px"><input id="friendtime" type="number" step="0.1" min="0" placeholder="Seconds" aria-label="Seconds" style="max-width:100px;flex:0 0 100px"><button class="btn" id="friendadd" type="button">Add time</button></div>
+          <p class="eyebrow" style="margin-top:12px">Ghosts</p>
+          <p class="hint">Your best run on each level replays as a ghost. Send a friend your ghost code and paste theirs to race their lap.</p>
+          <div class="row"><button class="btn" id="ghostcopy" type="button">Copy my ghost (this level)</button><span id="ghostmsg" class="hint"></span></div>
+          <textarea id="ghostbox" rows="2" placeholder="Paste a friend's ghost code here" style="width:100%;margin-top:8px;background:rgba(10,9,32,.6);border:1px solid var(--line);border-radius:4px;color:var(--fg);font:500 12px var(--body);padding:8px"></textarea>
+          <div class="row"><button class="btn" id="ghostadd" type="button">Add ghost</button></div>
+        </div>
         <div class="shopfoot"><button class="btn" id="roomleave" type="button" hidden>Leave room</button><button class="btn" id="roomretry" type="button" hidden>Retry connection</button><button class="btn" id="roomclose" type="button">Back to game</button></div>
       </div>
     </div>
@@ -757,7 +767,7 @@ function win(){
     if(S.apocLevel>=5&&!S.apocDone){save();startCutscene();return;}
     S.apocLevel=(S.apocLevel>=5&&!S.apocDone)?1:S.apocLevel+1;save();return;
   }
-  if(S.room){const tm=S.room.t0?(S.t-S.room.t0):0;winsub.textContent=(S.room.offline?'Race ':'Room ')+S.room.code+' · level '+S.room.level+' in '+tm.toFixed(1)+' s · '+S.grabs+(S.grabs===1?' grab':' grabs');S.room.level++;S.room.t0=0;save();return;}
+  if(S.room){const tm=S.room.t0?(S.t-S.room.t0):0;ghostFinish(tm);winsub.textContent=(S.room.offline?'Race ':'Room ')+S.room.code+' · level '+S.room.level+' in '+tm.toFixed(1)+' s · '+S.grabs+(S.grabs===1?' grab':' grabs');S.room.lastT=Math.round(tm*10)/10;S.room.lastL=S.room.level;S.room.level++;S.room.t0=0;save();return;}
   winsub.textContent=(S.map==='clock'?'Clockwork ':S.map==='garden'?'Garden ':S.map==='castle'?'Kingdom ':S.map==='station'?'Station ':'Level ')+curLevel()+' in '+S.grabs+(S.grabs===1?' grab':' grabs');
   if(S.map==='clock')S.clockLevel++;else if(S.map==='garden')S.gardenLevel++;else if(S.map==='castle')S.castleLevel++;else if(S.map==='station')S.stationLevel++;else{S.level++;if(S.level>S.best)S.best=S.level;}save();
 }
@@ -894,7 +904,36 @@ slowSw.addEventListener('click',()=>setSlowZ(!S.slowZ));
 turboBtn.addEventListener('click',()=>setTurbo(!S.turbo));
 // ---- Play together: a shared room through the artifact's live presence ----
 const roomEl=$('room'),roomOpen=$('roomopen'),roomCtl=$('roomctl'),nickIn=$('nick'),roomCodeIn=$('roomcode'),roomStatus=$('roomstatus'),roomPeersEl=$('roompeers'),roomCodeBig=$('roomcodebig'),roomJoinBtn=$('roomjoin'),roomCreateBtn=$('roomcreate'),roomLeaveBtn=$('roomleave'),roomCloseBtn=$('roomclose'),roomRetryBtn=$('roomretry');
-let ROOM=null,ROOM_READY=false,NR=null,ROOM_PEERS=[],roomUnsub=null,roomOpenFlag=false;const MP={nick:'',lastLv:{}};
+let ROOM=null,ROOM_READY=false,NR=null,ROOM_PEERS=[],roomUnsub=null,roomOpenFlag=false;const MP={nick:'',lastLv:{},lastT:{}};
+// ---- race records: best times per code+level, and ghost runs ----
+const RACE={board:{},ghosts:{},rec:null,play:[]};
+try{RACE.board=JSON.parse(localStorage.getItem('hook-hero-board')||'{}')||{};RACE.ghosts=JSON.parse(localStorage.getItem('hook-hero-ghosts')||'{}')||{};}catch(e){RACE.board={};RACE.ghosts={};}
+function raceSave(){try{localStorage.setItem('hook-hero-board',JSON.stringify(RACE.board));const keys=Object.keys(RACE.ghosts);if(keys.length>40)for(const k of keys.slice(0,keys.length-40))delete RACE.ghosts[k];localStorage.setItem('hook-hero-ghosts',JSON.stringify(RACE.ghosts));}catch(e){}}
+function boardAdd(code,name,lv,time){const b=RACE.board[code]||(RACE.board[code]=[]);const k=b.find(e=>e.name===name&&e.lv===lv);if(k){if(time<k.time)k.time=time;}else b.push({name,lv,time});raceSave();renderBoard();}
+function renderBoard(){const el=$('boardlist'),rb=$('raceboard');if(!S.room){rb.hidden=true;return;}rb.hidden=false;const b=(RACE.board[S.room.code]||[]).slice().sort((a,c)=>a.lv-c.lv||a.time-c.time);
+  const byLv={};for(const e of b){(byLv[e.lv]=byLv[e.lv]||[]).push(e);}const lines=[];for(const lv of Object.keys(byLv).sort((a,c)=>a-c)){lines.push('L'+lv+'  '+byLv[lv].map((e,i)=>(i===0?'\u2605 ':'')+e.name+' '+e.time.toFixed(1)+'s').join('  \u00b7  '));}
+  el.textContent=lines.length?lines.join('\n'):'No times yet. Clear a level!';}
+const GQ=2;
+function ghostEncode(g){const n=g.pts.length,bytes=new Uint8Array(n*4);for(let i=0;i<n;i++){const x=Math.round(g.pts[i][0]/GQ),y=Math.round(g.pts[i][1]/GQ);bytes[i*4]=(x>>8)&255;bytes[i*4+1]=x&255;bytes[i*4+2]=(y>>8)&255;bytes[i*4+3]=y&255;}let bin='';for(let i=0;i<bytes.length;i++)bin+=String.fromCharCode(bytes[i]);return 'HHG1|'+g.code+'|'+g.lv+'|'+g.name.replace(/\|/g,'')+'|'+g.time.toFixed(2)+'|'+(g.skin||'classic')+'|'+btoa(bin);}
+function ghostDecode(str){try{const parts=String(str).trim().split('|');if(parts[0]!=='HHG1'||parts.length<7)return null;const bin=atob(parts[6]),n=Math.floor(bin.length/4),pts=[];for(let i=0;i<n;i++){let x=(bin.charCodeAt(i*4)<<8)|bin.charCodeAt(i*4+1),y=(bin.charCodeAt(i*4+2)<<8)|bin.charCodeAt(i*4+3);if(x>32767)x-=65536;if(y>32767)y-=65536;pts.push([x*GQ,y*GQ]);}
+  return {code:normCode(parts[1]),lv:parseInt(parts[2],10)||1,name:parts[3].slice(0,14)||'Friend',time:parseFloat(parts[4])||0,skin:parts[5]||'classic',pts};}catch(e){return null;}}
+const GHOST_HZ=6;
+function ghostKey(code,lv,name){return code+':'+lv+':'+name;}
+function ghostStart(){if(!S.room)return;RACE.rec={pts:[],acc:0};}
+function ghostSample(dt){if(!RACE.rec||S.state!=='play')return;RACE.rec.acc+=dt;while(RACE.rec.acc>=1/GHOST_HZ){RACE.rec.acc-=1/GHOST_HZ;RACE.rec.pts.push([P.x,P.y]);if(RACE.rec.pts.length>GHOST_HZ*150)RACE.rec.pts.shift();}}
+function ghostFinish(time){if(!RACE.rec||!S.room)return;const me=MP.nick||'Me',g={code:S.room.code,lv:S.room.level,name:me,time,skin:wearing(),pts:RACE.rec.pts};RACE.rec=null;
+  const k=ghostKey(g.code,g.lv,me),old=RACE.ghosts[k];if(!old||time<old.time){RACE.ghosts[k]=g;if(old)flash('NEW BEST GHOST!','gold');}boardAdd(g.code,me,g.lv,time);}
+function ghostsForLevel(){RACE.play=[];if(!S.room)return;const pre=S.room.code+':'+S.room.level+':';for(const k in RACE.ghosts)if(k.indexOf(pre)===0)RACE.play.push(RACE.ghosts[k]);}
+function drawGhosts(){if(!S.room||!RACE.play.length||S.state!=='play'||!S.room.t0)return;const el=S.t-S.room.t0;
+  for(const g of RACE.play){const f=el*GHOST_HZ,i=Math.floor(f);if(i>=g.pts.length-1)continue;const u=f-i,a=g.pts[i],b=g.pts[i+1],x=a[0]+(b[0]-a[0])*u,y=a[1]+(b[1]-a[1])*u,vx=(b[0]-a[0])*GHOST_HZ,vy=(b[1]-a[1])*GHOST_HZ;
+    const sk=SKINS.find(k=>k.id===g.skin)||SKINS[0];ctx.save();ctx.globalAlpha=0.35;figure(ctx,x,y,-Math.PI/2+Math.max(-0.7,Math.min(0.7,vx*0.0009)),sk,'fly',{t:S.t,vx,vy,legPh:S.t*10,hx:0,hy:0,grabs:0});
+    ctx.globalAlpha=0.8;ctx.font='600 11px "Chakra Petch","Avenir Next",system-ui,sans-serif';ctx.textAlign='center';ctx.fillStyle='#ffffff';ctx.fillText(g.name+' '+g.time.toFixed(1)+'s',x,y-46);ctx.textAlign='start';ctx.restore();}}
+$('friendadd').addEventListener('click',()=>{if(!S.room)return;const nm=($('friendname').value||'').trim().slice(0,14),lv=parseInt($('friendlvl').value,10),tm=parseFloat($('friendtime').value);if(!nm||!(lv>0)||!(tm>0)){$('ghostmsg').textContent='Need a name, level and seconds.';return;}boardAdd(S.room.code,nm,lv,tm);$('friendtime').value='';$('ghostmsg').textContent='Added '+nm+'.';});
+$('ghostcopy').addEventListener('click',()=>{if(!S.room)return;const me=MP.nick||'Me';const lv=Math.max(1,S.room.level-(S.state==='win'?1:0));let g=RACE.ghosts[ghostKey(S.room.code,lv,me)]||RACE.ghosts[ghostKey(S.room.code,S.room.level,me)];if(!g){const mine=Object.keys(RACE.ghosts).filter(k=>k.indexOf(S.room.code+':')===0&&k.endsWith(':'+me)).map(k=>RACE.ghosts[k]).sort((a,b)=>b.lv-a.lv);g=mine[0];}
+  if(!g){$('ghostmsg').textContent='Clear a level first, then copy.';return;}const txt=ghostEncode(g);$('ghostbox').value=txt;$('ghostbox').select();let ok=false;try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(()=>{$('ghostmsg').textContent='Copied! Send it to your friend.';}).catch(()=>{$('ghostmsg').textContent='Select the code in the box and copy it.';});ok=true;}}catch(e){}if(!ok)$('ghostmsg').textContent='Select the code in the box and copy it.';});
+$('ghostadd').addEventListener('click',()=>{const g=ghostDecode($('ghostbox').value);if(!g){$('ghostmsg').textContent='That is not a ghost code.';return;}if(!S.room){$('ghostmsg').textContent='Join race '+g.code+' first.';return;}if(g.code!==S.room.code){$('ghostmsg').textContent='That ghost is for race '+g.code+', you are in '+S.room.code+'.';return;}
+  RACE.ghosts[ghostKey(g.code,g.lv,g.name)]=g;boardAdd(g.code,g.name,g.lv,g.time);raceSave();ghostsForLevel();$('ghostbox').value='';$('ghostmsg').textContent=g.name+'\'s ghost added for level '+g.lv+'.';flash(g.name.toUpperCase()+' GHOST READY','mint');});
+for(const id of ['friendname','friendlvl','friendtime','ghostbox'])$(id).addEventListener('keydown',e=>e.stopPropagation());
 const normCode=v=>(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
 function roomUI(){
   const inRoom=!!S.room;roomCtl.hidden=!inRoom;if(inRoom)roomCtl.textContent=(S.room.offline?'Race ':'Room ')+S.room.code+' · L'+S.room.level+(S.room.offline?'':' · '+(ROOM_PEERS.length+1)+'p');
@@ -905,7 +944,7 @@ function roomUI(){
   else if(!ROOM)roomStatus.textContent='Race by code works for everyone. Seeing each other live is off in this view: it needs a claude.ai sign-in and an invite from the Share menu.';
   else if(!inRoom)roomStatus.textContent='Make a room or type a friend\'s code.';
   else roomStatus.textContent=ROOM_PEERS.length?ROOM_PEERS.length+(ROOM_PEERS.length===1?' friend is here. Same levels, race them!':' friends are here. Same levels, race them!'):'Waiting for a friend to join with the code above…';
-  renderPeerList();
+  renderPeerList();renderBoard();
 }
 function renderPeerList(){
   if(!S.room){roomPeersEl.textContent='';return;}
@@ -922,7 +961,8 @@ async function joinRoom(code){
   try{NR=await ROOM.join('hh-'+code.toLowerCase());}catch(e){NR=null;S.room={code,level:1,offline:true,t0:0,last:0};ROOM_PEERS=[];if(S.map!=='space')setMap('space');else startLevel();roomUI();roomStatus.textContent='Live link refused ('+(e&&e.code||'error')+'), so this is race mode: same levels and a timer for everyone with the code.';flash('RACE '+code,'gold');return;}
   S.room={code,level:1,t0:0,last:0};ROOM_PEERS=[];MP.lastLv={};
   roomUnsub=NR.onPeers(ch=>{ROOM_PEERS=ch.peers.filter(pp=>!pp.sameTab);
-    for(const pp of ROOM_PEERS){const pr=pp.presence||{},lv=pr.lv|0,was=MP.lastLv[pp.peer]||0;if(lv>was&&was>0)flash(String(pr.nm||'Someone').slice(0,14)+' CLEARED LEVEL '+was+'!','mint');MP.lastLv[pp.peer]=lv;}
+    for(const pp of ROOM_PEERS){const pr=pp.presence||{},lv=pr.lv|0,was=MP.lastLv[pp.peer]||0;if(lv>was&&was>0)flash(String(pr.nm||'Someone').slice(0,14)+' CLEARED LEVEL '+was+'!','mint');MP.lastLv[pp.peer]=lv;
+      if(typeof pr.lt==='number'&&pr.lt>0&&MP.lastT[pp.peer]!==pr.lt+':'+pr.ll){MP.lastT[pp.peer]=pr.lt+':'+pr.ll;boardAdd(S.room.code,String(pr.nm||'Someone').slice(0,14),pr.ll|0,pr.lt);}}
     roomUI();},()=>{});
   if(S.map!=='space')setMap('space');else startLevel();
   roomUI();flash('ROOM '+code,'gold');beep(660,0.12,'square',0.06);setTimeout(()=>beep(990,0.15,'square',0.06),120);
@@ -932,10 +972,10 @@ function leaveRoom(quiet){
   if(NR){try{NR.leave().catch(()=>{});}catch(e){}NR=null;}
   S.room=null;ROOM_PEERS=[];roomUI();if(!quiet){startLevel();flash('LEFT THE ROOM','coral');}
 }
-function roomTick(){if(!S.room)return;if(S.state==='play'){if(!S.room.t0)S.room.t0=S.t;const el=S.t-S.room.t0;if(Math.floor(el*10)!==Math.floor((S.room.last||0)*10)){S.room.last=el;roomCtl.textContent=(S.room.offline?'Race ':'Room ')+S.room.code+' · L'+S.room.level+' · '+el.toFixed(1)+'s';}}}
+function roomTick(){if(!S.room)return;if(S.state==='play'){if(!S.room.t0){S.room.t0=S.t;ghostStart();ghostsForLevel();}const el=S.t-S.room.t0;if(Math.floor(el*10)!==Math.floor((S.room.last||0)*10)){S.room.last=el;roomCtl.textContent=(S.room.offline?'Race ':'Room ')+S.room.code+' · L'+S.room.level+' · '+el.toFixed(1)+'s';}}}
 function sendPresence(){
   if(!NR||!S.room)return;
-  NR.presence({x:Math.round(P.x),y:Math.round(P.y),vx:Math.round(P.vx),vy:Math.round(P.vy),hk:P.hook?S.anchors.indexOf(P.hook):-1,sk:wearing(),lv:S.room.level,st:S.state,nm:MP.nick,pet:S.pet||'',ts:Date.now()}).catch(()=>{});
+  NR.presence({x:Math.round(P.x),y:Math.round(P.y),vx:Math.round(P.vx),vy:Math.round(P.vy),hk:P.hook?S.anchors.indexOf(P.hook):-1,sk:wearing(),lv:S.room.level,st:S.state,nm:MP.nick,pet:S.pet||'',lt:S.room.lastT||0,ll:S.room.lastL||0,ts:Date.now()}).catch(()=>{});
 }
 function drawPeers(){
   if(!S.room||!ROOM_PEERS.length)return;const now=Date.now();
@@ -1000,6 +1040,7 @@ function update(dt){
   if(S.state==='rifle'){updateRifle(dt);return;}
   if(S.map==='zombie'&&S.horde&&(S.state==='play'||S.state==='ready'))updateHorde(dt);
   petUpdate(dt);
+  ghostSample(dt);
   if(S.pet){const dir=P.vx<-40?-1:1;PET.x+=((P.x-dir*40)-PET.x)*Math.min(1,dt*7);PET.y+=((P.y-34+Math.sin(S.t*3)*6)-PET.y)*Math.min(1,dt*7);}
   bossUpdate(dt);
   if(S.map==='clock')for(const a of S.anchors){if(a.gr){a.ga+=a.gs*dt;a.x=a.gx+Math.cos(a.ga)*a.gr;a.y=a.gy+Math.sin(a.ga)*a.gr;}else if(a.pL){a.pa=a.amp*(S.pet==='penguin'?0.55:1)*Math.sin(S.t*a.ps+a.pph);a.x=a.px+Math.sin(a.pa)*a.pL;a.y=a.py+Math.cos(a.pa)*a.pL;}}
@@ -2480,7 +2521,7 @@ function draw(){
     for(let i=1;i<S.trail.length;i++){const a=i/S.trail.length;ctx.globalAlpha=a*(S.turbo?0.8:0.45);ctx.strokeStyle=S.turbo?(i%2?'#ffe14d':col):col;ctx.lineWidth=a*(S.turbo?5:3);
       ctx.beginPath();ctx.moveTo(S.trail[i-1].x,S.trail[i-1].y);ctx.lineTo(S.trail[i].x,S.trail[i].y);ctx.stroke();}
     ctx.globalAlpha=1;ctx.shadowBlur=0;
-    drawPeers();
+    drawGhosts();drawPeers();
     if(S.petShots)for(const f of S.petShots){const g=ctx.createRadialGradient(f.x,f.y,0,f.x,f.y,18);g.addColorStop(0,'#fff3b0');g.addColorStop(0.45,'#ff8a1f');g.addColorStop(1,'rgba(255,60,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(f.x,f.y,18,0,6.283);ctx.fill();}
     if(S.pet)drawPet(ctx,PET.x,PET.y,S.pet,S.t,P.vx<-40?-1:1);
     drawStick();
