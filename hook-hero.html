@@ -1049,10 +1049,10 @@ function update(dt){
   if(S.state!=='play')return;
 
   if(S.hold&&!P.hook)tryGrab();
-  P.vy+=(S.map==='garden'?G*0.62:S.map==='station'?0:G)*(S.pet==='bat'&&!P.hook?0.85:1)*dt;
+  P.vy+=(S.map==='garden'?G*0.62:S.map==='station'?(wearing()==='astro'?G*0.35:0):G)*(S.pet==='bat'&&!P.hook?0.85:1)*dt;
   const boost=S.turbo?BOOST*3.2:BOOST,capV=S.turbo?MAXV*1.7:MAXV,boostTo=S.turbo?1900:900;
   if(P.hook){const sp=Math.hypot(P.vx,P.vy);if(sp>20&&sp<boostTo){const k=1+boost*dt;P.vx*=k;P.vy*=k;}}
-  else if(S.map!=='station'){P.vx*=Math.pow(S.turbo?0.99:0.95,dt);}
+  else if(S.map!=='station'||wearing()==='astro'){P.vx*=Math.pow(S.turbo?0.99:S.map==='station'?0.985:0.95,dt);}
   const v=Math.hypot(P.vx,P.vy);if(v>capV){P.vx*=capV/v;P.vy*=capV/v;}
   P.x+=P.vx*dt;P.y+=P.vy*dt;
   if(P.hook&&S.map==='station'){ // zero gravity: the line reels you straight in; let go to coast
@@ -2095,7 +2095,12 @@ function drawKingdomWeather(){
   if(snow>0){ctx.fillStyle='rgba(255,255,255,'+(0.9*snow).toFixed(2)+')';const n=Math.floor(110*snow);for(let i=0;i<n;i++){const x=((i*131+Math.sin(S.t*0.8+i)*40+S.t*18)%(W+60))-30,y=((i*71+S.t*(60+(i%4)*25))%(H+30))-15,r=1.5+(i%3);ctx.beginPath();ctx.arc(x,y,r,0,6.283);ctx.fill();}}
 }
 function drawKingdomNight(){
-  const d=1-KD.light;if(d<=0.02)return;ctx.fillStyle='rgba(8,10,40,'+(0.5*d).toFixed(2)+')';ctx.fillRect(0,0,W,H);
+  const d=1-KD.light;if(d<=0.02)return;ctx.fillStyle='rgba(4,5,26,'+(0.74*d).toFixed(2)+')';ctx.fillRect(0,0,W,H);
+  // fireflies drift over the meadow once it is properly dark
+  if(d>0.4){const fa=(d-0.4)/0.6,y0=streetY();ctx.save();ctx.globalCompositeOperation='lighter';
+    for(let i=0;i<46;i++){const px=(((i*173)%(W+200))-S.camX*(0.4+(i%3)*0.2)%(W+200)+(W+200))%(W+200)-100+Math.sin(S.t*0.7+i*1.3)*28,py=y0-20-((i*61)%150)+Math.sin(S.t*0.9+i)*14,bl=Math.max(0,Math.sin(S.t*2.2+i*2.1));if(bl<0.15)continue;
+      const g=ctx.createRadialGradient(px,py,0,px,py,9);g.addColorStop(0,'rgba(220,255,120,'+(0.9*bl*fa).toFixed(2)+')');g.addColorStop(0.3,'rgba(190,255,90,'+(0.45*bl*fa).toFixed(2)+')');g.addColorStop(1,'rgba(190,255,90,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(px,py,9,0,6.283);ctx.fill();}
+    ctx.restore();}
   if(d>0.3){ctx.save();ctx.globalCompositeOperation='lighter';for(const a of S.anchors){const x=a.x-S.camX,y=a.y-S.camY;if(x<-80||x>W+80||y<-80||y>H+80)continue;const g=ctx.createRadialGradient(x,y,0,x,y,90);g.addColorStop(0,'rgba(255,170,60,'+(0.28*d).toFixed(2)+')');g.addColorStop(1,'rgba(255,120,30,0)');ctx.fillStyle=g;ctx.fillRect(x-90,y-90,180,180);}ctx.restore();}
 }
 function drawCastleBackdrop(){
