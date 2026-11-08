@@ -1422,7 +1422,7 @@ function buildNpcs() {
   NPCS.wife = { g: w, x: wx, z: wz, homeYaw: wyaw, whisT: 0 };
 }
 function npcUpdate(dt) {
-  if (curWorld !== W1) return;
+  if (curWorld !== W1 || ch4FlashOn) return;
   const G = NPCS.granny;
   const gd = dist2(player.x, player.z, G.x, G.z);
   G.g.position.y = Math.sin(perfT * 1.15) * 0.012; // the chair never stops rocking
@@ -1866,6 +1866,11 @@ function die() {
     // no jumpscare for Ash — this death is just sad
     $('deathTitle').textContent = killer.P.deathTitle;
     $('deathText').textContent = killer.P.deathText;
+  } else if (killer.P.name === 'father') {
+    drawScareFace('butcher');
+    showScare(0.45);
+    $('deathTitle').textContent = killer.P.deathTitle;
+    $('deathText').textContent = killer.P.deathText;
   } else {
     drawScareFace(killer.P.name === 'widow' ? 'wife' : 'butcher');
     showScare(0.45);
@@ -1923,6 +1928,16 @@ function respawn() {
     configureStalker(WH2);
     killer.grace = 6;
     caption('You wake on the cold boards by the door. Deeper in, the lantern light sways on.', 4.5);
+  } else if (chapter === 4 && ch4FlashOn) {
+    // the memory rewinds to the tray in your hands
+    player.x = cw(7); player.z = cw(6.5); player.yaw = Math.PI / 2;
+    killer.x = cw(24); killer.z = cw(11);
+    killer.grp.position.set(killer.x, 0, killer.z);
+    killer.state = 'chase'; killer.lastSeen = { x: player.x, z: player.z };
+    killer.path = null; killer.detect = 1; killer.grace = 6; killer.bust = null;
+    killer.attackT = -1; killer.struck = false;
+    ch4.flashT = 0; ch4.hideT = 0;
+    caption('Memories don’t let you die. They just make you live it again. RUN.', 4.5);
   } else {
     player.x = cw(2.6); player.z = cw(11.8); player.yaw = 0;
     killer.x = cw(17); killer.z = cw(2); killer.state = 'patrol'; killer.path = null;
@@ -1994,6 +2009,7 @@ function useDoor(d) {
   noiseEvent(d.cx, d.cz, 6.5);
 }
 function useFront() {
+  if (ch4FlashOn) { AU.locked(); caption('Not the front door. Papa is waiting for his dinner.', 3.5); return; }
   if (!frontDoor.locked) return;
   if (INV.emblems >= 3) {
     frontDoor.locked = false; frontDoor.target = 1;
@@ -2263,7 +2279,7 @@ function drawMap() {
       g.fillText(MAPICONS[it.id], MX(it.x), MZ(it.z) + 7);
     }
   }
-  if (curWorld === W1) {
+  if (curWorld === W1 && !ch4FlashOn) {
     if (!noteRead) { g.font = '16px serif'; g.fillText('📜', MX(cw(3.6)), MZ(cw(9.4)) + 6); }
     // the other tenants
     g.font = '15px serif';
@@ -2384,7 +2400,7 @@ function hallScare() {
   }, 1900);
 }
 function scareChecks() {
-  if (curWorld !== W1) return;
+  if (curWorld !== W1 || ch4FlashOn) return;
   if (!scares.hall && killer.state !== 'chase' && roomOf(player.x, player.z) === 'hall') hallScare();
   if (!scares.mirror && dist2(player.x, player.z, cw(7.5), 18.6) < 2.1) {
     scares.mirror = true;
@@ -2457,6 +2473,8 @@ function applyEnv(c) {
 function configureStalker(w) {
   if (w.stalker === 'butcher' && butcherRig) { Object.assign(killer, butcherRig); killer.P = BUTCHER_P; killer.active = true; }
   else if (w.stalker === 'widow' && widowRig) { Object.assign(killer, widowRig); killer.P = WIDOW_P; killer.active = true; }
+  else if (w.stalker === 'widow2' && widowRig) { Object.assign(killer, widowRig); killer.P = WIDOW2_P; killer.active = true; }
+  else if (w.stalker === 'father' && butcherRig) { Object.assign(killer, butcherRig); killer.P = FATHER_P; killer.active = false; }
   else if (w.stalker === 'ashm' && ashRig) { Object.assign(killer, ashRig); killer.P = ASH_P; killer.active = true; killer.grp.visible = true; }
   else { killer.active = false; killer.state = 'patrol'; killer.bust = null; killer.attackT = -1; return; }
   killer.x = killer.homeX; killer.z = killer.homeZ;
@@ -2769,6 +2787,7 @@ function buildForest() {
     new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false }));
   dome.position.set(50, 0, 40);
   worldRoot.add(dome);
+  WF.skyDome = dome;
   const glowTex = canvasTex(128, 128, (g, w, h) => {
     const gr = g.createRadialGradient(64, 64, 4, 64, 64, 62);
     gr.addColorStop(0, 'rgba(255,190,120,0.85)');
@@ -2781,6 +2800,7 @@ function buildForest() {
   sunGlow.position.set(120, 12, 12);
   sunGlow.lookAt(50, 4, 40);
   worldRoot.add(sunGlow);
+  WF.sunGlow = sunGlow;
   const dirtMat = new THREE.MeshStandardMaterial({ map: TEX.dirt, roughness: 1 });
   const pathSegs = [
     [14, 12, 16, 30], [16, 30, 30, 46], [30, 46, 56, 40], [56, 40, 67, 40], [67, 40, 82, 40],
@@ -4177,7 +4197,7 @@ function lightBeacon() {
   if (ashRig) ashRig.grp.visible = false;
   if (WLH.lensMat) { WLH.lensMat.emissive.setHex(0xdfefff); WLH.lensMat.emissiveIntensity = 2.2; }
   AU.unlock(); AU.thunder();
-  playVideoCutscene('ending', () => playCutscene(CS7, endChapter3));
+  playVideoCutscene('ending', () => playCutscene(CS7, startChapter4));
 }
 
 /* ---------------- chapter-three flow ---------------- */
@@ -4294,16 +4314,6 @@ function enterLighthouse() {
     setObjective('Climb the lighthouse');
     caption('ASH, quietly: “The moon’s so bright through the windows. It… it itches. Let’s just get up there.”', 5.5);
   });
-}
-function endChapter3() {
-  state = 'win';
-  const t = Math.floor((performance.now() - startTime) / 1000);
-  $('winTitle').textContent = 'THE HOLLOW HOUSE — THE END';
-  $('winText').textContent = 'The beacon burns until dawn, and the moonlight loses. Ash wakes with their own eyes again, wrapped in Mara’s coat. Out on the gray water a fishing boat answers the light and turns toward your island. Far upriver, in a crooked house, a lantern goes out by itself.';
-  $('winStats').textContent = 'Time: ' + Math.floor(t / 60) + 'm ' + (t % 60) + 's · Deaths: ' + deaths + ' · Thank you for playing';
-  showOverlay('winOv');
-  if (document.exitPointerLock) document.exitPointerLock();
-  AU.thunder();
 }
 function maraDistract() {
   if (chapter !== 3 || ch3phase !== 6 || curWorld !== WLH || distractCd > 0 || !killer.active) return;
@@ -4428,6 +4438,464 @@ const CS7 = [
   { who: 'ASH', text: '“…hey. Why am I on the stairs. Why am I SOAKED. Why are you both looking at me like that.”' },
   { who: 'MARA', text: '“Dawn’s coming. And there — a boat, answering the beacon. We actually made it. All three of us.”' },
 ];
+
+/* ===================================================================== */
+/*  CHAPTER FOUR — the cure: back to the estate, and down into a memory  */
+/* ===================================================================== */
+// phases: 1 walk Ash to the camper · 2 the Widow's house, with Mara
+//         3 flashback errand · 3.5 flashback chase · 4 find the recipe
+//         5 the brewing · 6 she lets you go · 7 bring the serum to Ash
+let ch4phase = 0, ch4FlashOn = false;
+const ch4 = {
+  tray: false, recipe: false, serum: false,
+  brewT: -1, brewSec: -1, flashT: 0, hideT: 0, sobT: 4, potHuntT: 18,
+  ashWF: null, maraWF: null, maraWH: null,
+  savedEnv: null, savedFlicker: null, savedFront: null,
+  knockInter: null, sconces: [],
+};
+const WIDOW2_TAUNTS = [
+  '“You took him from me.”',
+  '“I can hear you breathing. He used to breathe.”',
+  '“Why does this house keep LOSING people—”',
+  '“Come out. I only want to look at the face he saw last.”',
+];
+const WIDOW2_P = {
+  name: 'widow', patrol: 1.35, invest: 2.0, search: 1.7, chase: 3.15,
+  attackCd: 2.5, dmg: 22, sight: 9.5, flashBonus: 9.5, lightLover: true,
+  taunts: WIDOW2_TAUNTS, whistles: false, armBase: -0.95,
+  spotText: 'SHE SEES YOUR LIGHT. RUN — AND GO DARK (F).',
+  sweepText: 'The lantern moves fast tonight — and under it, a sound like weeping.',
+  fadeText: 'The weeping recedes down the hall. She has lost you — for now.',
+  deathTitle: 'SHE CAUGHT YOU',
+  deathText: '“He would have liked you,” she whispers, and the lantern goes out.',
+};
+const FATHER_P = {
+  name: 'father', patrol: 1.4, invest: 2.2, search: 1.8, chase: 2.65,
+  attackCd: 2.8, dmg: 34, sight: 13, flashBonus: 3, lightLover: false,
+  taunts: ['“Mara? Come here, sweetheart.”', '“You weren’t supposed to open that door.”', '“Papa isn’t angry. Papa is NEVER angry.”'],
+  whistles: true,
+  spotText: 'PAPA SAW YOU SEE. RUN.',
+  sweepText: '“Mara?” The boards creak, slow and patient.',
+  fadeText: 'The house goes quiet. Too quiet to trust.',
+  deathTitle: 'PAPA FOUND YOU',
+  deathText: '“We don’t talk about the workshop,” he says gently. The memory goes white.',
+};
+const CS8 = [
+  { who: '', text: 'The camper door shuts behind the three of you. The stove still works. For one kettle-length, nobody is hunted.' },
+  { who: 'ASH', text: '“Cloud’s coming over. When it crosses the sun I can feel my teeth MOVE. Tie me to something. I mean it.”' },
+  { who: 'MARA', text: '“The serum bought time, not a cure. Only one person alive can finish it. My mother.”' },
+  { who: 'MARA', text: '“She brews in the house across the river. There’s a recipe she never let my father see. I was too small to remember where she hid it.”' },
+  { who: '', text: 'Ash holds out their wrists. You use the string lights’ cord. Everyone pretends that’s funny.' },
+  { who: 'MARA', text: '“Come on. Before the clouds win. And… thank you for not making me go back there alone.”' },
+];
+const CS9 = [
+  { who: '', text: 'She is in the corridor. Of course she is. The lantern hangs from her fist, and the serum is warm against your chest.' },
+  { who: 'THE WIDOW', text: '“My husband is dead. My daughter stands behind you. And that, in your pocket — that is my own hand, copied fair.”' },
+  { who: 'MARA', text: '“Mom. Please.”' },
+  { who: '', text: 'The lantern rises. For one breath you are sure it is the last light you will ever see.' },
+  { who: 'THE WIDOW', text: '“This house took him from me. It will not take her serum too. Go. GO — before I remember how to grieve.”' },
+  { who: '', text: 'She turns her face to the wall. You do not run. Somehow that matters.' },
+];
+const CS10 = [
+  { who: '', text: 'Ash is exactly where you left them, cocooned in fairy-light cord, telling the stove a joke it has heard four times already.' },
+  { who: '', text: 'Three drops of her finishing draught. A slow swirl. The colour of dawn.' },
+  { who: 'ASH', text: '“…oh. OH. It’s quiet. It’s finally QUIET in here.”' },
+  { who: 'MARA', text: '“Sun’s coming up. The boring kind of dawn. I vote we go be teenagers somewhere.”' },
+  { who: '', text: 'Through the pines a lantern bobs at the tree-line, keeping pace with you all the way to the road. It never comes closer. It never falls behind.' },
+];
+function startChapter4() {
+  if (chapter >= 4) return;
+  chapter = 4; ch4phase = 1;
+  killer.active = false;
+  INV.venin = false; INV.remedy = false; // spent on the first dose
+  state = 'chapter';
+  hideOverlays();
+  $('chapterTitle').textContent = 'CHAPTER FOUR';
+  $('chapterSub').textContent = 'THE CURE';
+  $('chapterCard').classList.add('show');
+  if (document.exitPointerLock) document.exitPointerLock();
+  setTimeout(() => {
+    if (!WF) {
+      if (!TEX.water) buildTextures2();
+      WF = { group: new THREE.Group() }; WH2 = { group: new THREE.Group() };
+      buildForest(); buildWidowHouse();
+    }
+    ch4Redress();
+    activateWorld(WF);
+    player.x = 63; player.z = 64; player.yaw = 1.1; player.pitch = 0;
+    player.vx = player.vz = 0;
+    player.health = 100; player.stamina = 100;
+    updateHud();
+    setObjective('Get Ash to the campervan — follow the river north');
+  }, 1000);
+  setTimeout(() => {
+    $('chapterCard').classList.remove('show');
+    state = 'play'; lockPointer();
+    caption('The fishing boat is gone. Overcast morning, crow-colored. Ash keeps glancing at the sky.', 5);
+    setTimeout(() => { if (state === 'play') caption('ASH: “Walk faster. Please. I don’t trust the next cloud.”', 4.5); }, 5600);
+  }, 3400);
+}
+function ch4Redress() {
+  // the estate, morning after: gray daylight, no rain, every lamp dead
+  WF.envCfg = {
+    fog: 0x596066, fogD: 0.03, bg: 0x6b7278,
+    hemiSky: 0x8a9298, hemiGround: 0x3a3f38, hemiI: 0.5,
+    sun: 0x9aa4ac, sunI: 0.3, sunPos: [6, 18, -6],
+    storm: false, rain: 0, wind: 0.7, birds: false,
+  };
+  if (WF.beacon) { WF.beacon.intensity = 0; WF.beaconGlow.material.color.setHex(0x24343c); }
+  // repaint the dawn sky as low cloud
+  if (WF.skyDome) {
+    WF.skyDome.material.map = canvasTex(16, 256, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, 0, h);
+      gr.addColorStop(0, '#565e66');
+      gr.addColorStop(0.5, '#6d757b');
+      gr.addColorStop(0.75, '#80868a');
+      gr.addColorStop(1, '#4c4f4e');
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 18; i++) {
+        g.fillStyle = 'rgba(90,96,102,' + rand(0.2, 0.5).toFixed(2) + ')';
+        g.fillRect(0, rand(h * 0.7), w, rand(2, 7));
+      }
+    });
+    WF.skyDome.material.needsUpdate = true;
+  }
+  if (WF.sunGlow) WF.sunGlow.visible = false;
+  if (WF.bridgeLog && WF.colliders.indexOf(WF.logCollider) >= 0) {
+    WF.colliders.splice(WF.colliders.indexOf(WF.logCollider), 1);
+    const ii = WF.interactables.indexOf(WF.logInter);
+    if (ii >= 0) WF.interactables.splice(ii, 1);
+    WF.bridgeLog.position.set(56.2, 0.32, 44.6); WF.bridgeLog.rotation.y = 1.1;
+  }
+  // the ones you're keeping alive
+  const old = worldRoot; worldRoot = WF.group;
+  ch4.ashWF = buildPerson({ coat: 0x274642, skin: 0x9aa694 });
+  ch4.ashWF.position.set(61.6, 0, 64.4);
+  ch4.maraWF = buildPerson({ coat: 0x3a3344, hood: true });
+  ch4.maraWF.position.set(64.3, 0, 64.6);
+  worldRoot = WH2.group;
+  ch4.maraWH = buildPerson({ coat: 0x3a3344, hood: true });
+  ch4.maraWH.visible = false;
+  worldRoot = old;
+  // her house, rearranged in grief
+  WH2.stalker = 'widow2';
+  WH2.marks = WH2.marks || [];
+  const junk = (x, z) => {
+    for (let i = 0; i < 4; i++) {
+      const j = box(rand(0.3, 0.7), rand(0.2, 0.6), rand(0.3, 0.7), Math.random() < 0.5 ? MAT.woodDark : MAT.wood);
+      j.position.set(x + rand(-0.6, 0.6), 0.22, z + rand(-0.6, 0.6));
+      j.rotation.y = rand(1.5); j.castShadow = true;
+      WH2.group.add(j);
+    }
+    WH2.colliders.push({ x0: x - 0.7, x1: x + 0.7, z0: z - 0.7, z1: z + 0.7 });
+    WH2.blocked.add(Math.floor(x / CELL) + ',' + Math.floor(z / CELL));
+  };
+  junk(cw(10), cw(6.3)); junk(cw(4), cw(2.5)); junk(cw(18), cw(11)); junk(cw(8), cw(10.2));
+  // the vials you already took, gone for good
+  for (const it of WH2.itemMeshes) {
+    if ((it.id === 'venin' || it.id === 'remedy') && !it.taken) {
+      it.taken = true;
+      if (it.mesh.parent) it.mesh.parent.remove(it.mesh);
+      const i = WH2.interactables.indexOf(it); if (i >= 0) WH2.interactables.splice(i, 1);
+    }
+  }
+  // a small door in the bed chamber that was always locked before
+  const mdoor = box(0.9, 1.9, 0.1, MAT.woodDark);
+  mdoor.position.set(cw(12), 0.95, CELL + 0.1); WH2.group.add(mdoor);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), MAT.metal);
+  knob.position.set(cw(12) - 0.3, 0.95, CELL + 0.17); WH2.group.add(knob);
+  WH2.interactables.push({
+    x: cw(12), z: CELL + 0.6, y: 1, spin: false,
+    get prompt() { return ch4phase <= 2 ? 'a child-sized door — MARA’s old room' : 'Mara’s old room'; },
+    action() {
+      if (chapter !== 4) { AU.locked(); return; }
+      if (ch4phase === 2) startFlashback();
+      else if (ch4phase > 3.5) caption('Her old room. Smaller than any room has a right to be.', 3.5);
+      else AU.locked();
+    },
+  });
+  WH2.marks.push({ t: '🚪', x: cw(12), z: CELL + 0.6 });
+  // the recipe, where only a daughter would look
+  const paper = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.4),
+    new THREE.MeshStandardMaterial({ color: 0xd8cfae, roughness: 1, side: THREE.DoubleSide }));
+  paper.position.set(cw(10), 0.75, cw(1.35)); paper.rotation.x = -0.4;
+  WH2.group.add(paper);
+  ch4.recipeInter = {
+    x: cw(10), z: cw(1.7), y: 0.8, spin: false, prompt: 'the headboard',
+    action() {
+      if (chapter !== 4 || ch4phase < 4) { caption('A heavy old headboard against the wall. Nothing else.', 3); return; }
+      if (ch4.recipe) return;
+      ch4.recipe = true; ch4phase = 5;
+      if (paper.parent) paper.parent.remove(paper);
+      AU.paper(); AU.pickup();
+      toast('HER RECIPE — brittle paper, a steady hand');
+      setObjective('Light the burner under the pot in the Apothecary (E)');
+      caption('MARA, reading over your shoulder: “Moon-boiled. Seventy-five on a strong flame, and it must not be left… oh no.”', 5.5);
+    },
+  };
+  WH2.interactables.push(ch4.recipeInter);
+  // her pot, cold on its stand in the apothecary
+  const stand = box(0.7, 0.5, 0.7, MAT.metal); stand.position.set(cw(4.6), 0.25, cw(2.3)); WH2.group.add(stand);
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.26, 0.3, 12),
+    new THREE.MeshStandardMaterial({ color: 0x1c1d20, roughness: 0.55, metalness: 0.5 }));
+  pot.position.set(cw(4.6), 0.65, cw(2.3)); WH2.group.add(pot);
+  const brewGlow = new THREE.PointLight(0xff7828, 0, 5, 2);
+  brewGlow.position.set(cw(4.6), 0.8, cw(2.3)); WH2.group.add(brewGlow);
+  ch4.brewGlow = brewGlow;
+  WH2.colliders.push({ x0: cw(4.6) - 0.4, x1: cw(4.6) + 0.4, z0: cw(2.3) - 0.4, z1: cw(2.3) + 0.4 });
+  WH2.interactables.push({
+    x: cw(4.6), z: cw(2.3), y: 0.8, spin: false,
+    get prompt() { return ch4.brewT === -2 ? 'take the finished serum' : ch4.brewT > 0 ? 'the pot (boiling)' : 'her brewing pot'; },
+    action() {
+      if (chapter !== 4) return;
+      if (!ch4.recipe) { caption('A cold iron pot. You don’t know her measures. The recipe first.', 3.5); return; }
+      if (ch4.brewT === -1) {
+        ch4.brewT = 75; ch4.brewSec = -1; ch4.potHuntT = 6;
+        brewGlow.intensity = 1.1;
+        AU.unlock(); AU.tone(240, 0.5, 'sine', 0.15);
+        noiseEvent(cw(4.6), cw(2.3), 80, true);
+        caption('The flame catches. The whole house will smell it — SHE will smell it. Keep her busy: light the wall-lanterns (✦) to pull her away.', 6);
+      } else if (ch4.brewT > 0) {
+        caption('Not yet. It has to boil — keep her away from YOU.', 3);
+      } else if (ch4.brewT === -2 && !ch4.serum) {
+        ch4.serum = true; ch4phase = 6;
+        brewGlow.intensity = 0;
+        AU.pickup();
+        toast('THE FINISHED SERUM — the colour of dawn');
+        letGoScene();
+      }
+    },
+  });
+  WH2.marks.push({ t: '🍲', x: cw(4.6), z: cw(2.3) });
+  // three bait lanterns on the walls — her weakness, finally yours to use
+  ch4.sconces = [];
+  for (const [sx, sz] of [[cw(16), cw(6.3)], [cw(5), cw(9.7)], [cw(16), cw(12.3)]]) {
+    const pole = box(0.12, 1.7, 0.12, MAT.woodDark); pole.position.set(sx, 0.85, sz); WH2.group.add(pole);
+    const cage = box(0.22, 0.26, 0.22, MAT.metal); cage.position.set(sx, 1.65, sz); WH2.group.add(cage);
+    const gl = new THREE.PointLight(0xffb050, 0, 9, 2);
+    gl.position.set(sx, 1.8, sz); WH2.group.add(gl);
+    const sc = { x: sx, z: sz, light: gl, cd: 0, burn: 0 };
+    ch4.sconces.push(sc);
+    WH2.interactables.push({
+      x: sx, z: sz, y: 1.4, spin: false,
+      get prompt() { return sc.cd > 0 ? 'bait lantern (re-oiling…)' : 'light the bait lantern'; },
+      action() {
+        if (chapter !== 4 || sc.cd > 0) { AU.locked(); return; }
+        sc.cd = 16; sc.burn = 11;
+        gl.intensity = 1.5;
+        AU.tone(1100, 0.07, 'square', 0.1);
+        if (killer.active && killer.state !== 'chase') {
+          killer.state = 'investigate'; killer.investT = 12;
+          setPath(Math.floor(sx / CELL), Math.floor(sz / CELL));
+          killer.detect = 0; killer.bust = null;
+          caption('Down the hall, the weeping pauses — and turns toward your little fire.', 3.5);
+        } else if (killer.active) {
+          caption('She only has eyes for you right now. Break her sight first — go DARK.', 3.5);
+        }
+      },
+    });
+    WH2.marks.push({ t: '✦', x: sx, z: sz });
+  }
+}
+function startFlashback() {
+  ch4phase = 3;
+  playVideoCutscene('flashback', () => fadeSwap(() => {
+    ch4FlashOn = true;
+    ch4.savedEnv = W1.envCfg;
+    ch4.savedFront = { locked: frontDoor.locked, target: frontDoor.target };
+    frontDoor.locked = true; frontDoor.target = 0;
+    W1.envCfg = {
+      fog: 0x241a10, fogD: 0.034, bg: 0x1a130c,
+      hemiSky: 0x7a6040, hemiGround: 0x332416, hemiI: 0.62,
+      sun: 0xffaa60, sunI: 0.22, sunPos: [-8, 14, -12],
+      storm: false, rain: 0, wind: 0, birds: false,
+    };
+    ch4.savedFlicker = W1.flicker.map((f) => ({ base: f.base, fl: f.flicker }));
+    for (const f of W1.flicker) { f.base *= 2.2; f.flicker *= 0.25; }
+    NPCS.granny.g.visible = false; NPCS.wife.g.visible = false;
+    W1.stalker = 'father';
+    activateWorld(W1);
+    killer.active = false; killer.grp.visible = true;
+    killer.x = cw(24); killer.z = cw(11);
+    killer.grp.position.set(killer.x, 0, killer.z);
+    player.x = cw(2.6); player.z = cw(11.8); player.yaw = 0; player.pitch = 0;
+    player.vx = player.vz = 0;
+    player.flash = false; flashlight.intensity = 0;
+    ch4.tray = false;
+    // the dinner tray, waiting in the warm kitchen
+    const tray = new THREE.Group();
+    const tr = box(0.5, 0.04, 0.34, MAT.wood); tr.position.y = 0.02; tray.add(tr);
+    const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.08, 0.08, 10), MAT.white);
+    bowl.position.set(-0.1, 0.08, 0); tray.add(bowl);
+    addItem('tray', tray, cw(4), 1.0, cw(2.5), 'Pick up Papa’s dinner tray', () => {
+      ch4.tray = true;
+      setObjective('Bring the tray to Papa’s workshop — far end of the hall');
+      caption('Soup, bread, the good spoon. Papa likes the good spoon.', 4);
+    });
+    ch4.knockInter = {
+      x: cw(24), z: cw(9.4), y: 1.2, spin: false, prompt: 'knock on the workshop door',
+      action() {
+        if (ch4phase !== 3) return;
+        if (!ch4.tray) { caption('Papa hates being disturbed empty-handed. The tray first.', 3.5); return; }
+        flashChase();
+      },
+    };
+    interactables.push(ch4.knockInter);
+    setObjective('Take Papa his dinner — the tray is in the kitchen');
+    caption('MARA — years ago. The house is warm. The lamps are lit. Mother is humming in the garden.', 5.5);
+    setTimeout(() => { if (state === 'play' && ch4FlashOn) caption('Your hands are small. The tray will be heavy.', 4); }, 6000);
+  }));
+}
+function flashChase() {
+  ch4phase = 3.5; ch4.flashT = 0; ch4.hideT = 0;
+  AU.unlock(); AU.slam(); AU.sting();
+  caption('The door was not latched. Inside: the freezer. The hooks. The things on the hooks that are not meat.', 5);
+  const ki = interactables.indexOf(ch4.knockInter);
+  if (ki >= 0) interactables.splice(ki, 1);
+  setTimeout(() => {
+    if (!ch4FlashOn) return;
+    killer.active = true; killer.P = FATHER_P;
+    killer.state = 'chase'; killer.lastSeen = { x: player.x, z: player.z };
+    killer.grace = 0; killer.detect = 1; killer.path = null;
+    AU.growl(0, 0.5);
+    caption('PAPA, from the dark doorway: “Sweetheart. You dropped the good spoon.”', 4.5);
+    setObjective('RUN — hide in a wardrobe, or reach your bedroom');
+  }, 1800);
+}
+function endFlashback() {
+  if (!ch4FlashOn) return;
+  ch4FlashOn = false;
+  fadeSwap(() => {
+    W1.envCfg = ch4.savedEnv;
+    if (ch4.savedFlicker) W1.flicker.forEach((f, i) => { f.base = ch4.savedFlicker[i].base; f.flicker = ch4.savedFlicker[i].fl; });
+    frontDoor.locked = ch4.savedFront.locked; frontDoor.target = ch4.savedFront.target;
+    NPCS.granny.g.visible = true; NPCS.wife.g.visible = true;
+    W1.stalker = 'butcher';
+    killer.active = false;
+    ch4phase = 4;
+    activateWorld(WH2);
+    player.x = cw(10); player.z = cw(2.6); player.yaw = Math.PI; player.pitch = 0;
+    player.vx = player.vz = 0;
+    setObjective('The recipe — behind the headboard in the Bed Chamber');
+    caption('You are back, and your hands are your own size. Mara is white as paper.', 4.5);
+    setTimeout(() => {
+      if (state === 'play') caption('MARA: “The wall writing downstairs… some of it was MINE. And I remember now — she hid everything from him BEHIND THE HEADBOARD.”', 6);
+    }, 5000);
+  });
+}
+function letGoScene() {
+  killer.active = false;
+  killer.state = 'patrol'; killer.bust = null; killer.attackT = -1;
+  killer.x = cw(11); killer.z = cw(12.4);
+  killer.grp.position.set(killer.x, 0, killer.z);
+  killer.grp.rotation.y = Math.atan2(player.x - killer.x, player.z - killer.z);
+  playVideoCutscene('letgo', () => playCutscene(CS9, () => {
+    WH2.stalker = null;
+    killer.grp.rotation.y += Math.PI; // her face to the wall
+    ch4phase = 7;
+    setObjective('Take the serum back to Ash — the campervan');
+    caption('You walk past her. The lantern does not move. The weeping does not stop.', 5);
+  }));
+}
+function endChapter4() {
+  state = 'win';
+  const t = Math.floor((performance.now() - startTime) / 1000);
+  $('winTitle').textContent = 'THE HOLLOW HOUSE — THE CURE';
+  $('winText').textContent = 'Ash wakes up cured, complaining about the knots. Mara burns the recipe in the camper stove — “no one brews this again” — and keeps one page: the margin where her mother, years ago, wrote her name in careful little letters. Out past the pines, a lantern watches the three of you all the way to the road. It never comes closer. Maybe that is what grief looks like, from far enough away.';
+  $('winStats').textContent = 'Time: ' + Math.floor(t / 60) + 'm ' + (t % 60) + 's · Deaths: ' + deaths + ' · All four chapters — thank you for playing';
+  showOverlay('winOv');
+  if (document.exitPointerLock) document.exitPointerLock();
+  AU.thunder();
+}
+/* ---------------- chapter-four per-frame ---------------- */
+function ch4Update(dt) {
+  if (chapter !== 4 || state !== 'play') return;
+  const follow = (g, tx, tz, gap) => {
+    if (!g || !g.visible) return;
+    const dx = tx - g.position.x, dz = tz - g.position.z;
+    const d = Math.hypot(dx, dz);
+    if (d > gap) {
+      const sp = Math.min(3.4, d) * dt * 2.1;
+      const res = collideCircle(g.position.x + dx / d * sp, g.position.z + dz / d * sp, 0.3);
+      g.position.x = res[0]; g.position.z = res[1];
+      g.rotation.y = Math.atan2(dx, dz);
+    }
+  };
+  if (curWorld === WF) {
+    if (ch4phase === 1) {
+      follow(ch4.ashWF, player.x + Math.sin(player.yaw) * 1.4, player.z + Math.cos(player.yaw) * 1.4, 2.0);
+      follow(ch4.maraWF, player.x - Math.sin(player.yaw + 0.8) * 1.6, player.z - Math.cos(player.yaw + 0.8) * 1.6, 2.2);
+      if (dist2(player.x, player.z, WF.phone.x, WF.phone.z) < 5.5) {
+        ch4phase = 1.5;
+        ch4.ashWF.position.set(30.2, 0, 51.6); ch4.ashWF.rotation.y = 2.2;
+        playVideoCutscene('ch4camper', () => playCutscene(CS8, () => {
+          ch4phase = 2;
+          setObjective('Cross the bridge — the Widow’s house. Mara comes with you.');
+          if (ch4.maraWH) ch4.maraWH.visible = true;
+        }));
+      }
+    } else if (ch4phase === 2) {
+      follow(ch4.maraWF, player.x - Math.sin(player.yaw + 0.8) * 1.6, player.z - Math.cos(player.yaw + 0.8) * 1.6, 2.2);
+    } else if (ch4phase === 7 && dist2(player.x, player.z, WF.phone.x, WF.phone.z) < 5.5) {
+      ch4phase = 8;
+      playVideoCutscene('cure', () => playCutscene(CS10, endChapter4));
+    }
+  }
+  if (curWorld === WH2) {
+    if (ch4.maraWH) {
+      ch4.maraWH.visible = ch4phase >= 2 && ch4phase < 7;
+      follow(ch4.maraWH, player.x - Math.sin(player.yaw + 0.9) * 1.5, player.z - Math.cos(player.yaw + 0.9) * 1.5, 2.1);
+    }
+    // she cries while she hunts
+    if (killer.active && killer.P === WIDOW2_P) {
+      ch4.sobT -= dt;
+      if (ch4.sobT <= 0) {
+        ch4.sobT = rand(4, 8);
+        const p = panTo(killer);
+        AU.tone(420, 0.5, 'sine', 0.04, p);
+        setTimeout(() => AU.tone(368, 0.7, 'sine', 0.035, p), 420);
+      }
+    }
+    for (const sc of ch4.sconces) {
+      sc.cd = Math.max(0, sc.cd - dt);
+      if (sc.burn > 0) { sc.burn -= dt; sc.light.intensity = 1.5 * (0.8 + Math.sin(perfT * 9) * 0.2); if (sc.burn <= 0) sc.light.intensity = 0; }
+    }
+    if (ch4.brewT > 0) {
+      ch4.brewT -= dt;
+      if (ch4.brewGlow) ch4.brewGlow.intensity = 1.0 + Math.sin(perfT * 7) * 0.25;
+      const sec = Math.ceil(ch4.brewT);
+      if (sec !== ch4.brewSec) { ch4.brewSec = sec; setObjective('The serum boils — ' + sec + 's. Keep away from her.'); }
+      ch4.potHuntT -= dt;
+      if (ch4.potHuntT <= 0 && killer.active) {
+        ch4.potHuntT = rand(16, 24);
+        if (killer.state === 'patrol') {
+          killer.state = 'investigate'; killer.investT = 10;
+          setPath(Math.floor(player.x / CELL) + Math.round(rand(-2, 2)), Math.floor(player.z / CELL) + Math.round(rand(-2, 2)));
+          caption('She smells her own stove burning. The lantern is coming.', 3.5);
+        }
+      }
+      if (ch4.brewT <= 0) {
+        ch4.brewT = -2;
+        AU.heal(); AU.tone(640, 0.5, 'sine', 0.2);
+        setObjective('Take the serum from the pot');
+        caption('The boil settles. In the pot: the colour of dawn.', 4);
+      }
+    }
+  }
+  if (ch4FlashOn && ch4phase === 3.5) {
+    ch4.flashT += dt;
+    ch4.hideT = player.hidden ? ch4.hideT + dt : 0;
+    const safeRoom = roomOf(player.x, player.z) === 'bedroom' && ch4.flashT > 5;
+    if (ch4.hideT > 4.5 || safeRoom || ch4.flashT > 28) {
+      caption(ch4.hideT > 4.5
+        ? 'Coats close over your head. The footsteps pass, pause… and move away. “Kids,” he says fondly, to no one.'
+        : 'You slam your little door and hold your breath. After a while, from downstairs, humming.', 5);
+      killer.active = false;
+      setTimeout(endFlashback, 1200);
+      ch4phase = 3.9; // waiting for the fade
+    }
+  }
+}
 
 /* -------------------------------------------------------------- input/lock */
 const keys = {};
@@ -4587,11 +5055,43 @@ function skipToChapter3Direct() {
   state = 'play';
   startChapter3();
 }
+function skipToChapter4() {
+  if (chapter !== 3) return;
+  hideOverlays();
+  ch3phase = 7;
+  player.health = 100; player.stamina = 100; player.dead = false;
+  if (player.hidden) { player.hidden = false; player.hideSpot = null; $('hideSlats').style.opacity = 0; }
+  flashlight.intensity = player.flash ? 2.6 : 0;
+  updateHud();
+  state = 'play';
+  startChapter4();
+}
+function skipToChapter4Direct() {
+  if (chapter >= 4) return;
+  AU.init();
+  if (AU.ok) AU.master.gain.value = muted ? 0 : volume;
+  if (AU.ctx && AU.ctx.state === 'suspended') AU.ctx.resume();
+  hideOverlays();
+  if (!startTime) startTime = performance.now();
+  // chapters one to three behind you — take everything you would have earned
+  INV.wolf = INV.owl = INV.serpent = true; INV.emblems = 3;
+  INV.rustyKey = true; noteRead = true;
+  INV.medkits = Math.max(INV.medkits, 2);
+  ch2phase = 4; ch3phase = 7;
+  player.health = 100; player.stamina = 100; player.dead = false;
+  if (player.hidden) { player.hidden = false; player.hideSpot = null; $('hideSlats').style.opacity = 0; }
+  flashlight.intensity = player.flash ? 2.6 : 0;
+  chapter = 3;
+  updateHud();
+  state = 'play';
+  startChapter4();
+}
 function refreshPauseSkip() {
   const sk = $('skipHold2');
-  sk.style.display = chapter <= 2 ? '' : 'none';
+  sk.style.display = chapter <= 3 ? '' : 'none';
   const span = sk.querySelector('span');
-  if (span) span.textContent = chapter === 1 ? 'HOLD 5s — SKIP TO CHAPTER TWO' : 'HOLD 5s — SKIP TO CHAPTER THREE';
+  if (span) span.textContent = chapter === 1 ? 'HOLD 5s — SKIP TO CHAPTER TWO'
+    : chapter === 2 ? 'HOLD 5s — SKIP TO CHAPTER THREE' : 'HOLD 5s — SKIP TO CHAPTER FOUR';
 }
 function startGame() {
   AU.init();
@@ -4642,6 +5142,7 @@ function loop(t) {
       roachUpdate(dt);
       forestUpdate(dt);
       ch3Update(dt);
+      ch4Update(dt);
       scareChecks();
       currentInteract = scanInteract();
       if (mapOpen) drawMap();
@@ -4758,9 +5259,11 @@ $('cutVideo').addEventListener('error', () => videoNext());
 $('videoOv').addEventListener('click', () => videoNext());
 bindHold('skipHold1', 'skipFill1', 5, skipToChapter2);
 bindHold('skipHold3', 'skipFill3', 5, skipToChapter3Direct);
+bindHold('skipHold4', 'skipFill4', 5, skipToChapter4Direct);
 bindHold('skipHold2', 'skipFill2', 5, () => {
   if (chapter === 1) skipToChapter2();
   else if (chapter === 2) skipToChapter3();
+  else if (chapter === 3) skipToChapter4();
 });
 showOverlay('title');
 // debug/testing handle
@@ -4780,6 +5283,10 @@ window.HH = {
   bossObj: () => boss,
   talkAsh, talkMara, enterLighthouse, goFloor, lightBeacon, maraDistract,
   swing: doGaffSwing,
+  startChapter4, skipToChapter4Direct,
+  getCh4: () => ({ phase: ch4phase, flash: ch4FlashOn, brew: +(+ch4.brewT).toFixed(1), recipe: ch4.recipe, serum: ch4.serum, tray: ch4.tray }),
+  getInteract: () => interactables,
+  ch4,
 };
 requestAnimationFrame((t) => { last = t; requestAnimationFrame(loop); });
 

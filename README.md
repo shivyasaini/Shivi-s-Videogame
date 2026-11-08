@@ -86,7 +86,32 @@ one minute everything is fine. Then a hand closes on the stern rail.
 - **Mara has your back:** press **T** and she pulls Ash's attention so you
   can slip past. Reaching the lamp room and lighting the beacon holds the
   moonlight off until dawn — and ends the story.
-- The pause-menu skip button now jumps chapter to chapter (1 → 2 → 3).
+- The pause-menu skip button now jumps chapter to chapter (1 → 2 → 3 → 4).
+
+## Chapter Four — The Cure
+
+The beacon bought one dawn, nothing more. The serum was never finished —
+and the only person alive who can finish it is the Widow.
+
+- **The return:** a gray, crow-colored morning on the estate. Walk Ash to
+  the campervan safe room and tie them down before the next cloud crosses
+  the sun. Then cross the river with Mara — back into her mother's house.
+- **The Widow grieves:** you killed her husband. Her house is rearranged,
+  her patrols are faster, and she *weeps while she hunts*. Her weakness is
+  unchanged: light. Keep your flashlight OFF near her.
+- **The flashback:** deep in the house is a child-sized door — Mara's old
+  room. Touch it and the game drops you years into the past, playing young
+  Mara on the night she carried her father his dinner and opened the wrong
+  door. Mostly warm. Then very much not: hide from Papa, or reach your
+  bedroom.
+- **The brewing:** the recipe hides where only a daughter would look. Light
+  the burner and survive 75 seconds while the whole house smells her stove —
+  three **bait lanterns (✦)** on the walls can pull the Widow away, because
+  for once her love of light works for you.
+- **The ending:** she corners you with the finished serum in your pocket…
+  and lets you go. Walk it back to Ash. Cure your best friend. Go be
+  teenagers somewhere.
+
 
 ## The other tenants
 
