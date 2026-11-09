@@ -349,7 +349,7 @@ const SKINS=[
   {id:'bee',name:'Bee',price:160,color:'#ffd93d',accs:['wings','stripes','antennae'],acc2:'#1c1c1c',rope:{type:'honey',color:'#f5b31d'}},
   {id:'frog',name:'Frog',price:170,color:'#7ed957',accs:['frog_eyes'],acc2:'#ffffff',rope:{type:'line',color:'#ff6b9a',width:4}},
   {id:'robot',name:'Robot',price:180,color:'#b8c4d6',headShape:'square',accs:['antenna','eyes'],acc2:'#4ecdc4',eye:'#4ecdc4',rope:{type:'laser',color:'#4ecdc4'}},
-  {id:'knight',name:'Knight',price:190,color:'#c0c7d1',accs:['shield','knight_helmet'],acc2:'#8d99ae',rope:{type:'chain',color:'#8d99ae',color2:'#e8ecf2'}},
+  {id:'knight',name:'Knight',price:190,maps:['space','castle'],color:'#c0c7d1',accs:['shield','knight_helmet'],acc2:'#8d99ae',rope:{type:'chain',color:'#8d99ae',color2:'#e8ecf2'}},
   {id:'wizard',name:'Wizard',price:200,color:'#c77dff',accs:['cape','wizard_hat'],acc2:'#5b2a86',rope:{type:'sparkle',color:'#c77dff'}},
   {id:'astro',name:'Astronaut',price:200,color:'#ffffff',accs:['backpack','helmet'],acc2:'#9be7ff',rope:{type:'tether',color:'#ffffff',color2:'#9be7ff'}},
   {id:'devil',name:'Devil',price:220,color:'#ff4d4d',glow:'#ff2e2e',accs:['devil_tail','horns'],acc2:'#ff4d4d',rope:{type:'fire',color:'#ff1a1a',color2:'#ff8a3d'}},
@@ -394,9 +394,9 @@ SKINS.push(
   {id:'dragon',name:'Dragon',price:260,map:'castle',color:'#2e8b57',accs:['horns','wings','dino_tail','spikes'],acc2:'#ffb347',rope:{type:'fire',color:'#ff6a1a',color2:'#ffd166'}}
 );
 for(const sk of SKINS)if(sk.id==='shark'||sk.secret)sk.map='both';
-const skinOnMap=sk=>sk.map==='both'||(sk.map||'space')===mapFamily();
+const skinOnMap=sk=>sk.map==='both'||(sk.maps&&sk.maps.indexOf(mapFamily())>=0)||(sk.map||'space')===mapFamily();
 // Secret codes are stored as hashes only.
-const CODES={2921331759:'phoenix',4105013183:'chrono',3387323421:'magnet',2170609292:'icequeen',4185154979:'clock10',1744386909:'krishiv',87170064:'shivya',3147944317:'spidey',3671575015:'slowz',2594681454:'turbo',704837868:'apoc',2033798216:'rainbow',3409002423:'royal',1310720977:'all',3490254649:'coins'};
+const CODES={1022146506:'darkrain',2921331759:'phoenix',4105013183:'chrono',3387323421:'magnet',2170609292:'icequeen',4185154979:'clock10',1744386909:'krishiv',87170064:'shivya',3147944317:'spidey',3671575015:'slowz',2594681454:'turbo',704837868:'apoc',2033798216:'rainbow',3409002423:'royal',1310720977:'all',3490254649:'coins'};
 function hash(str){let h=5381;for(let i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))>>>0;return h;}
 
 let W=0,H=0,DPR=1,stars=[];
@@ -897,6 +897,8 @@ function enterCode(raw){
   if(!norm){setMsg('Type a code first.','bad');return;}
   const h=hash(norm),what=CODES[h];
   if(!what){setMsg('That code did nothing.','bad');beep(180,0.15,'sawtooth',0.04);return;}
+  if(what==='darkrain'){if(!S.castleUnlocked){setMsg('Find The Kingdom first.','bad');beep(180,0.15,'sawtooth',0.04);return;}
+    KD.t=0.79*KDAY;KD.target='rain';KD.wx='rain';KD.mix=1;KD.next=rnd(120,180);KD.phase='';save();codeIn.value='';closeShop();if(S.map!=='castle')setMap('castle');flash('A DARK AND STORMY NIGHT','coral');beep(90,0.6,'sawtooth',0.07,40);return;}
   if(what==='clock10'){if(!S.clockUnlocked){setMsg('Find the Clockwork first.','bad');beep(180,0.15,'sawtooth',0.04);return;}
     S.clockLevel=10;save();codeIn.value='';closeShop();if(S.map==='clock')startLevel();else setMap('clock');flash('CLOCKWORK: LEVEL 10','gold');beep(660,0.1,'square',0.06);setTimeout(()=>beep(990,0.15,'square',0.06),110);updateHud();return;}
   if(what==='slowz'){const first=!S.slowZUnlocked;S.slowZUnlocked=true;S.slowZ=true;save();syncTurboUI();codeIn.value='';setMsg(first?'Slow Zombies unlocked! Use the switch to turn it on or off.':'Slow Zombies is on. Use the switch to turn it off.','ok');beep(240,0.3,'square',0.06);return;}
