@@ -707,7 +707,7 @@ function musicStart(){
   M.next=AC.currentTime+0.05;M.step=0;M.timer=setInterval(musicTick,100);M.playing=true;
   started=true;syncMusic();
 }
-function musicSet(on){M.on=on;musicBtn.setAttribute('aria-pressed',String(on));if(M.gain){M.gain.gain.cancelScheduledValues(AC.currentTime);M.gain.gain.setTargetAtTime(on?0.3:0,AC.currentTime,0.05);}syncMusic();}
+function musicSet(on){M.on=on;musicBtn.setAttribute('aria-pressed',String(on));try{localStorage.setItem('hook-hero-music',on?'1':'0');}catch(e){}if(M.gain){M.gain.gain.cancelScheduledValues(AC.currentTime);M.gain.gain.setTargetAtTime(on?0.3:0,AC.currentTime,0.05);}syncMusic();}
 document.addEventListener('visibilitychange',()=>{syncMusic();if(!AC)return;try{if(document.hidden)AC.suspend();else AC.resume();}catch(e){}});
 
 // ---- Level ----
@@ -2739,7 +2739,7 @@ window.addEventListener('keydown',e=>{
   if(e.code==='Space'||e.code==='ArrowUp'||e.code==='Enter'||e.code==='KeyW'){e.preventDefault();if(!e.repeat)down();}
 });
 window.addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='ArrowUp'||e.code==='Enter'||e.code==='KeyW')up();});
-soundBtn.addEventListener('click',e=>{e.stopPropagation();S.sound=!S.sound;soundBtn.setAttribute('aria-pressed',String(S.sound));if(S.sound)beep(660,0.08,'square',0.05);});
+soundBtn.addEventListener('click',e=>{e.stopPropagation();S.sound=!S.sound;soundBtn.setAttribute('aria-pressed',String(S.sound));try{localStorage.setItem('hook-hero-sfx',S.sound?'1':'0');}catch(e2){}if(S.sound)beep(660,0.08,'square',0.05);});
 musicBtn.addEventListener('click',e=>{e.stopPropagation();musicStart();musicSet(!M.on);});
 skinsBtn.addEventListener('click',e=>{e.stopPropagation();musicStart();if(S.shop)closeShop();else openShop();});
 closeBtn.addEventListener('click',closeShop);
@@ -2772,7 +2772,8 @@ function start(data){
   S.apocLevel=Math.min(5,Math.max(1,(data&&data.apocLevel)||loadN('hook-hero-apoc-level',1)));
   S.apocDone=(data&&data.apocDone)||loadS('hook-hero-apoc-done','0')==='1';
   S.turboUnlocked=loadS('hook-hero-turbo-unlocked','0')==='1';S.turbo=S.turboUnlocked&&loadS('hook-hero-turbo','0')==='1';
-  S.slowZUnlocked=loadS('hook-hero-slowz-unlocked','0')==='1';S.shivyaKnight=S.owned.includes('shivya')&&loadS('hook-hero-shivya-knight','0')==='1';KD.lock=S.castleUnlocked&&loadS('hook-hero-storm','0')==='1';if(KD.lock)darkNight(true);S.slowZ=S.slowZUnlocked&&loadS('hook-hero-slowz','0')==='1';syncTurboUI();
+  S.slowZUnlocked=loadS('hook-hero-slowz-unlocked','0')==='1';S.shivyaKnight=S.owned.includes('shivya')&&loadS('hook-hero-shivya-knight','0')==='1';
+  M.on=loadS('hook-hero-music','1')==='1';musicBtn.setAttribute('aria-pressed',String(M.on));S.sound=loadS('hook-hero-sfx','1')==='1';soundBtn.setAttribute('aria-pressed',String(S.sound));KD.lock=S.castleUnlocked&&loadS('hook-hero-storm','0')==='1';if(KD.lock)darkNight(true);S.slowZ=S.slowZUnlocked&&loadS('hook-hero-slowz','0')==='1';syncTurboUI();
   S.map=(data&&data.map)||loadS('hook-hero-map','space');if(!(S.map==='aqua'||(S.map==='apoc'&&S.apocUnlocked)||(S.map==='clock'&&S.clockUnlocked)||(S.map==='garden'&&S.gardenUnlocked)||(S.map==='zombie'&&S.zombieUnlocked&&!S.zombieDone)||(S.map==='castle'&&S.castleUnlocked)||(S.map==='station'&&S.stationUnlocked)))S.map='space';
   applyMapUI();
   if(SONGS[S.map])loadSong(S.map);
