@@ -396,7 +396,7 @@ SKINS.push(
 for(const sk of SKINS)if(sk.id==='shark'||sk.secret)sk.map='both';
 const skinOnMap=sk=>sk.map==='both'||(sk.maps&&sk.maps.indexOf(mapFamily())>=0)||(sk.map||'space')===mapFamily();
 // Secret codes are stored as hashes only.
-const CODES={1022146506:'darkrain',2921331759:'phoenix',4105013183:'chrono',3387323421:'magnet',2170609292:'icequeen',4185154979:'clock10',1744386909:'krishiv',87170064:'shivya',3147944317:'spidey',3671575015:'slowz',2594681454:'turbo',704837868:'apoc',2033798216:'rainbow',3409002423:'royal',1310720977:'all',3490254649:'coins'};
+const CODES={3567477516:'stormlock',3612071940:'stormoff',1022146506:'darkrain',2921331759:'phoenix',4105013183:'chrono',3387323421:'magnet',2170609292:'icequeen',4185154979:'clock10',1744386909:'krishiv',87170064:'shivya',3147944317:'spidey',3671575015:'slowz',2594681454:'turbo',704837868:'apoc',2033798216:'rainbow',3409002423:'royal',1310720977:'all',3490254649:'coins'};
 function hash(str){let h=5381;for(let i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))>>>0;return h;}
 
 let W=0,H=0,DPR=1,stars=[];
@@ -892,13 +892,18 @@ function pickSkin(sk){
   else{setMsg('Need '+(sk.price-S.coins)+' more coins for '+sk.name+'.','bad');beep(200,0.1,'triangle',0.04);}
   save();refreshShop();updateHud();
 }
+// DARK RAIN 9 sets a stormy night; STORM FOREVER 9 holds it there until CLEAR SKIES 9
+function darkNight(hold){KD.t=(hold?0.85:0.79)*KDAY;KD.target='rain';KD.wx='rain';KD.mix=1;KD.next=rnd(120,180);KD.phase='';}
 function enterCode(raw){
   const norm=(raw||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
   if(!norm){setMsg('Type a code first.','bad');return;}
   const h=hash(norm),what=CODES[h];
   if(!what){setMsg('That code did nothing.','bad');beep(180,0.15,'sawtooth',0.04);return;}
-  if(what==='darkrain'){if(!S.castleUnlocked){setMsg('Find The Kingdom first.','bad');beep(180,0.15,'sawtooth',0.04);return;}
-    KD.t=0.79*KDAY;KD.target='rain';KD.wx='rain';KD.mix=1;KD.next=rnd(120,180);KD.phase='';save();codeIn.value='';closeShop();if(S.map!=='castle')setMap('castle');flash('A DARK AND STORMY NIGHT','coral');beep(90,0.6,'sawtooth',0.07,40);return;}
+  if(what==='darkrain'||what==='stormlock'){if(!S.castleUnlocked){setMsg('Find The Kingdom first.','bad');beep(180,0.15,'sawtooth',0.04);return;}
+    KD.lock=what==='stormlock';try{if(KD.lock)localStorage.setItem('hook-hero-storm','1');else localStorage.removeItem('hook-hero-storm');}catch(e){}
+    darkNight(KD.lock);save();codeIn.value='';closeShop();if(S.map!=='castle')setMap('castle');flash(KD.lock?'THE STORM WILL NEVER END':'A DARK AND STORMY NIGHT','coral');beep(90,0.6,'sawtooth',0.07,40);if(KD.lock)setTimeout(thunder,500);return;}
+  if(what==='stormoff'){const was=KD.lock;KD.lock=false;try{localStorage.removeItem('hook-hero-storm');}catch(e){}
+    KD.t=0.2*KDAY;KD.target='clear';KD.wx='clear';KD.mix=1;KD.next=rnd(90,150);KD.phase='';KD.flash=0;save();codeIn.value='';closeShop();if(S.castleUnlocked&&S.map!=='castle')setMap('castle');flash(was?'THE STORM BREAKS. BACK TO NORMAL':'BACK TO NORMAL','gold');beep(520,0.25,'triangle',0.06,200);return;}
   if(what==='clock10'){if(!S.clockUnlocked){setMsg('Find the Clockwork first.','bad');beep(180,0.15,'sawtooth',0.04);return;}
     S.clockLevel=10;save();codeIn.value='';closeShop();if(S.map==='clock')startLevel();else setMap('clock');flash('CLOCKWORK: LEVEL 10','gold');beep(660,0.1,'square',0.06);setTimeout(()=>beep(990,0.15,'square',0.06),110);updateHud();return;}
   if(what==='slowz'){const first=!S.slowZUnlocked;S.slowZUnlocked=true;S.slowZ=true;save();syncTurboUI();codeIn.value='';setMsg(first?'Slow Zombies unlocked! Use the switch to turn it on or off.':'Slow Zombies is on. Use the switch to turn it off.','ok');beep(240,0.3,'square',0.06);return;}
@@ -2105,10 +2110,10 @@ function kdTick(dt){
   // storms: a bolt every so often while it rains, thunder rolling in a moment later
   const rainNow=kdAmt('rain');KD.flash=Math.max(0,(KD.flash||0)-dt*3);
   if(rainNow>0.3){KD.bolt=(KD.bolt===undefined?rnd(3,8):KD.bolt)-dt;if(KD.bolt<=0){KD.bolt=rnd(6,14);KD.flash=1;KD.boltX=Math.random();KD.boltSeed=Math.random()*1000;S.shake=Math.max(S.shake,3);setTimeout(thunder,400+Math.random()*900);}}
-  KD.t=(KD.t+dt)%KDAY;const u=KD.t/KDAY;let i=0;while(i<KSKY.length-2&&KSKY[i+1][0]<=u)i++;const a=KSKY[i],b=KSKY[i+1],f=(u-a[0])/Math.max(0.0001,b[0]-a[0]);
+  if(KD.lock){KD.t=0.85*KDAY;KD.target='rain';KD.wx='rain';KD.mix=1;}else KD.t=(KD.t+dt)%KDAY;const u=KD.t/KDAY;let i=0;while(i<KSKY.length-2&&KSKY[i+1][0]<=u)i++;const a=KSKY[i],b=KSKY[i+1],f=(u-a[0])/Math.max(0.0001,b[0]-a[0]);
   KD.top=lerpColor(a[1],b[1],f);KD.mid=lerpColor(a[2],b[2],f);KD.bot=lerpColor(a[3],b[3],f);KD.light=lerp(a[4],b[4],f);
   const ph=f<0.5?a[5]:b[5];if(ph!==KD.phase){const first=!KD.phase;KD.phase=ph;if(!first&&S.map==='castle'&&ph!=='NIGHT')flash(ph,ph==='NIGHTFALL'?'coral':'gold');}
-  KD.next-=dt;if(KD.next<=0){KD.next=rnd(90,150);const opts=['clear','clear','rain','snow'].filter(w=>w!==KD.target);KD.target=opts[Math.floor(Math.random()*opts.length)];KD.mix=0;if(S.map==='castle')flash(KD.target==='clear'?'SKIES CLEAR':KD.target==='rain'?'RAIN':'SNOW',KD.target==='clear'?'gold':'mint');}
+  if(!KD.lock)KD.next-=dt;if(KD.next<=0){KD.next=rnd(90,150);const opts=['clear','clear','rain','snow'].filter(w=>w!==KD.target);KD.target=opts[Math.floor(Math.random()*opts.length)];KD.mix=0;if(S.map==='castle')flash(KD.target==='clear'?'SKIES CLEAR':KD.target==='rain'?'RAIN':'SNOW',KD.target==='clear'?'gold':'mint');}
   if(KD.mix<1){KD.mix=Math.min(1,KD.mix+dt/12);if(KD.mix>=1)KD.wx=KD.target;}
 }
 const kdAmt=w=>(KD.target===w?KD.mix:0)+(KD.wx===w&&KD.target!==w?1-KD.mix:0);
@@ -2680,7 +2685,7 @@ function start(data){
   S.apocLevel=Math.min(5,Math.max(1,(data&&data.apocLevel)||loadN('hook-hero-apoc-level',1)));
   S.apocDone=(data&&data.apocDone)||loadS('hook-hero-apoc-done','0')==='1';
   S.turboUnlocked=loadS('hook-hero-turbo-unlocked','0')==='1';S.turbo=S.turboUnlocked&&loadS('hook-hero-turbo','0')==='1';
-  S.slowZUnlocked=loadS('hook-hero-slowz-unlocked','0')==='1';S.slowZ=S.slowZUnlocked&&loadS('hook-hero-slowz','0')==='1';syncTurboUI();
+  S.slowZUnlocked=loadS('hook-hero-slowz-unlocked','0')==='1';KD.lock=S.castleUnlocked&&loadS('hook-hero-storm','0')==='1';if(KD.lock)darkNight(true);S.slowZ=S.slowZUnlocked&&loadS('hook-hero-slowz','0')==='1';syncTurboUI();
   S.map=(data&&data.map)||loadS('hook-hero-map','space');if(!(S.map==='aqua'||(S.map==='apoc'&&S.apocUnlocked)||(S.map==='clock'&&S.clockUnlocked)||(S.map==='garden'&&S.gardenUnlocked)||(S.map==='zombie'&&S.zombieUnlocked&&!S.zombieDone)||(S.map==='castle'&&S.castleUnlocked)||(S.map==='station'&&S.stationUnlocked)))S.map='space';
   applyMapUI();
   if(SONGS[S.map])loadSong(S.map);
