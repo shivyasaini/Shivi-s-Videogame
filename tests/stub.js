@@ -1,5 +1,6 @@
 const anyFn=new Proxy(function(){},{get:(t,k)=>k==='bind'?()=>anyFn:anyFn,apply:()=>ctxProxy});
-const ctxProxy=new Proxy({},{get:(t,k)=>{if(k==='canvas')return {width:800,height:600};return anyFn;},set:()=>true});
+const negR=(name,r)=>{if(!(r>=0))throw new RangeError('IndexSizeError: '+name+' radius '+r+' is negative');};
+const ctxProxy=new Proxy({},{get:(t,k)=>{if(k==='canvas')return {width:800,height:600};if(k==='arc')return (x,y,r)=>{negR('arc',r);return ctxProxy;};if(k==='ellipse')return (x,y,rx,ry)=>{negR('ellipse',rx);negR('ellipse',ry);return ctxProxy;};if(k==='createRadialGradient')return (x0,y0,r0,x1,y1,r1)=>{negR('gradient',r0);negR('gradient',r1);return ctxProxy;};return anyFn;},set:()=>true});
 function mkClassList(o){const set=new Set();return {add(...c){c.forEach(x=>set.add(x));o.className=[...set].join(' ');},remove(...c){c.forEach(x=>set.delete(x));o.className=[...set].join(' ');},toggle(c,f){const on=f===undefined?!set.has(c):!!f;on?set.add(c):set.delete(c);o.className=[...set].join(' ');return on;},contains(c){return set.has(c);}};}
 function el(id){const listeners={},attrs={};const o={id,hidden:false,textContent:'',innerHTML:'',className:'',value:'',dataset:{},style:{},children:[],
   clientWidth:400,clientHeight:700,width:0,height:0,disabled:false,checked:false,tagName:'DIV',
