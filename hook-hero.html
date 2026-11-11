@@ -2318,6 +2318,40 @@ function drawReindeer(x,y,dir,ph,sc,red){sc=sc||1;ctx.save();ctx.translate(x,y);
   ctx.fillStyle='#8a5a2a';ctx.beginPath();ctx.ellipse(hx-4,hy-3,2.5,1.5,-0.6,0,6.283);ctx.fill();
   ctx.strokeStyle='#8a5a2a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-15,-20);ctx.lineTo(-20,-25+Math.sin(S.t*3+ph)*2);ctx.stroke();
   ctx.strokeStyle='#d62828';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(11,-26);ctx.lineTo(16,-20);ctx.stroke();ctx.fillStyle='#ffd27a';ctx.beginPath();ctx.arc(14,-22,1.6,0,6.283);ctx.fill();ctx.lineCap='butt';ctx.restore();}
+function drawPenguin(x,y,sc,pose,ph){sc=sc||1;ctx.save();ctx.translate(x,y);ctx.scale(sc,sc);
+  if(pose==='slide'){ctx.rotate(-Math.PI/2+0.15);ctx.translate(0,4);}else ctx.rotate(Math.sin(S.t*3+(ph||0))*0.12);
+  ctx.fillStyle='#1b1b1f';ctx.beginPath();ctx.ellipse(0,-11,7,11,0,0,6.283);ctx.fill();ctx.fillStyle='#ffffff';ctx.beginPath();ctx.ellipse(0,-9,4.5,8,0,0,6.283);ctx.fill();ctx.fillStyle='#1b1b1f';ctx.beginPath();ctx.arc(0,-20,4.5,0,6.283);ctx.fill();
+  const fw=pose==='wave'?Math.sin(S.t*8)*0.8:0;ctx.strokeStyle='#1b1b1f';ctx.lineWidth=2.5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-6,-13);ctx.lineTo(-10,-8+fw*4);ctx.moveTo(6,-13);ctx.lineTo(10,-16-fw*6);ctx.stroke();ctx.lineCap='butt';
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-1.5,-21,1.2,0,6.283);ctx.arc(1.5,-21,1.2,0,6.283);ctx.fill();ctx.fillStyle='#ff8c1a';ctx.beginPath();ctx.moveTo(-2,-19);ctx.lineTo(0,-16.5);ctx.lineTo(2,-19);ctx.closePath();ctx.fill();ctx.beginPath();ctx.ellipse(-3,0,3.5,1.6,0,0,6.283);ctx.ellipse(3,0,3.5,1.6,0,0,6.283);ctx.fill();
+  if(pose!=='slide'){ctx.strokeStyle=['#d62828','#2e9e5b','#2f6fe4'][(ph||0)%3];ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(-5,-16);ctx.quadraticCurveTo(0,-13,5,-16);ctx.stroke();}
+  ctx.restore();}
+function drawIceHole(x,y,seed,dir){
+  // a hole cut in the ice, someone on a bucket with a rod, a fish now and then
+  ctx.fillStyle='#dfeaf6';ctx.beginPath();ctx.ellipse(x,y,13,5,0,0,6.283);ctx.fill();ctx.fillStyle='#17204a';ctx.beginPath();ctx.ellipse(x,y,9,3.4,0,0,6.283);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(x,y,9,3.4,0,Math.PI*1.1,Math.PI*1.9);ctx.stroke();
+  const px=x-dir*22;ctx.fillStyle='#6b7280';ctx.fillRect(px-6,y-12,12,12);ctx.fillStyle='#9aa3ad';ctx.fillRect(px-7,y-13,14,2.5);
+  const col=['#8a2a2a','#2a4a8a','#5a7a3a','#7a3a5a'][seed%4],bob=Math.sin(S.t*1.5+seed)*1.2;ctx.strokeStyle=col;ctx.lineWidth=2.5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(px,y-28+bob);ctx.lineTo(px,y-13);ctx.moveTo(px,y-13);ctx.lineTo(px+dir*8,y-2);ctx.moveTo(px,y-13);ctx.lineTo(px+dir*4,y-1);ctx.moveTo(px,y-22+bob);ctx.lineTo(px+dir*9,y-18+bob);ctx.stroke();ctx.lineCap='butt';
+  ctx.fillStyle='#f1c9a5';ctx.beginPath();ctx.arc(px,y-32+bob,4,0,6.283);ctx.fill();ctx.fillStyle=seed%2?'#d62828':'#2e9e5b';ctx.beginPath();ctx.arc(px,y-34+bob,4.3,Math.PI,0);ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(px-4.5,y-35+bob,9,1.8);
+  ctx.strokeStyle='#5a3a1a';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(px+dir*9,y-18+bob);ctx.lineTo(px+dir*20,y-32+bob);ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=0.8;ctx.beginPath();ctx.moveTo(px+dir*20,y-32+bob);ctx.lineTo(x,y);ctx.stroke();
+  const f=Math.sin(S.t*0.45+seed*1.7);if(f>0.93){const u=(f-0.93)/0.07,h=Math.sin(u*Math.PI)*22;ctx.save();ctx.translate(x,y-h);ctx.rotate(dir*(u-0.5)*1.2);ctx.fillStyle='#7bb3d8';ctx.beginPath();ctx.ellipse(0,0,6,2.8,0,0,6.283);ctx.fill();ctx.beginPath();ctx.moveTo(-5,0);ctx.lineTo(-9,-3);ctx.lineTo(-9,3);ctx.closePath();ctx.fill();ctx.restore();ctx.fillStyle='rgba(200,230,255,.8)';for(let k=0;k<4;k++){ctx.beginPath();ctx.arc(x-6+k*4,y-2-Math.sin(u*Math.PI)*6-(k%2)*3,1.3,0,6.283);ctx.fill();}}
+  // a thermos and a lantern by the bucket
+  ctx.fillStyle='#d62828';ctx.fillRect(px-dir*14-2,y-7,4,7);ctx.fillStyle='rgba(255,200,110,.95)';ctx.shadowColor='#ffb347';ctx.shadowBlur=8;ctx.fillRect(px-dir*20-3,y-8,6,6);ctx.shadowBlur=0;}
+function drawGroundSleigh(x,y,dir,ph){
+  ctx.save();ctx.translate(x,y);ctx.scale(dir,1);
+  // two reindeer in harness, trotting
+  drawReindeer(48,0,1,ph,0.95,false);drawReindeer(92,0,1,ph+1.5,0.95,true);
+  ctx.strokeStyle='#5a3a1a';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(10,-20);ctx.lineTo(40,-24);ctx.moveTo(60,-24);ctx.lineTo(84,-24);ctx.stroke();for(const bx of[36,80]){ctx.fillStyle='#ffd27a';ctx.beginPath();ctx.arc(bx,-18+Math.sin(S.t*9+bx)*1.5,2,0,6.283);ctx.fill();}
+  // the sleigh: red body, gold runners, a lantern on the front
+  ctx.fillStyle='#c0392b';ctx.beginPath();ctx.moveTo(-34,-14);ctx.lineTo(12,-14);ctx.quadraticCurveTo(26,-14,26,-2);ctx.lineTo(-30,0);ctx.quadraticCurveTo(-46,0,-40,-16);ctx.quadraticCurveTo(-38,-24,-32,-24);ctx.lineTo(-30,-14);ctx.closePath();ctx.fill();ctx.strokeStyle='#ffd27a';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.strokeStyle='#ffd27a';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(-42,6);ctx.lineTo(26,6);ctx.quadraticCurveTo(38,6,40,-4);ctx.stroke();ctx.beginPath();ctx.moveTo(-30,0);ctx.lineTo(-30,6);ctx.moveTo(18,-2);ctx.lineTo(18,6);ctx.stroke();
+  ctx.fillStyle='rgba(255,200,110,.95)';ctx.shadowColor='#ffb347';ctx.shadowBlur=12;ctx.fillRect(24,-30,6,8);ctx.shadowBlur=0;ctx.fillStyle='#2a2a30';ctx.fillRect(26,-22,2,8);
+  // Santa driving, the sack, and kids in the back waving
+  ctx.fillStyle='#d62828';ctx.beginPath();ctx.ellipse(8,-22,8,9,0,0,6.283);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(8,-16,8,3,0,0,6.283);ctx.fill();ctx.fillStyle='#f6d3b3';ctx.beginPath();ctx.arc(10,-33,5,0,6.283);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(5,-31);ctx.quadraticCurveTo(10,-22,15,-31);ctx.closePath();ctx.fill();ctx.fillStyle='#d62828';ctx.beginPath();ctx.moveTo(4,-35);ctx.quadraticCurveTo(9,-46,18,-44);ctx.quadraticCurveTo(13,-40,16,-34);ctx.closePath();ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(4,-36.5,12,2);ctx.beginPath();ctx.arc(18,-44,2,0,6.283);ctx.fill();
+  ctx.strokeStyle='#d62828';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(12,-24);ctx.lineTo(22,-22);ctx.stroke();ctx.strokeStyle='#5a3a1a';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(22,-22);ctx.lineTo(40,-24);ctx.stroke();
+  for(const [kx,col,hat,k] of [[-10,'#2f6fe4','#2e9e5b',0],[-22,'#7b2cbf','#d62828',1]]){const w=Math.sin(S.t*6+k*2)*0.6;ctx.fillStyle=col;ctx.fillRect(kx-4,-26,8,12);ctx.fillStyle='#f1c9a5';ctx.beginPath();ctx.arc(kx,-30,3.8,0,6.283);ctx.fill();ctx.fillStyle=hat;ctx.beginPath();ctx.arc(kx,-31,4,Math.PI,0);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(kx+1,-35,1.4,0,6.283);ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=2;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(kx+3,-24);ctx.lineTo(kx+8,-33-w*4);ctx.moveTo(kx-3,-24);ctx.lineTo(kx-7,-20+w*3);ctx.stroke();ctx.lineCap='butt';}
+  ctx.fillStyle='#8a1a1a';ctx.beginPath();ctx.moveTo(-36,-14);ctx.quadraticCurveTo(-40,-34,-30,-36);ctx.quadraticCurveTo(-20,-34,-24,-14);ctx.closePath();ctx.fill();ctx.strokeStyle='#ffd27a';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-36,-28);ctx.lineTo(-24,-28);ctx.stroke();ctx.fillStyle='#2f6fe4';ctx.fillRect(-33,-34,5,5);ctx.fillStyle='#2e9e5b';ctx.fillRect(-28,-36,4,4);
+  // snow kicked up by the runners
+  for(let k=0;k<5;k++){const ph2=(S.t*2+k*0.2)%1;ctx.fillStyle='rgba(255,255,255,'+(0.6*(1-ph2)).toFixed(2)+')';ctx.beginPath();ctx.arc(-44-ph2*18,4-ph2*10-k,1.5+ph2*2,0,6.283);ctx.fill();}
+  ctx.restore();}
 function drawIgloo(x,y){
   const r=46;ctx.save();ctx.translate(x,y);
   // the dome, shaded blue on one side, with block seams
@@ -2332,7 +2366,14 @@ function drawIgloo(x,y){
   // a little flag, a lantern by the door and a penguin keeping watch
   ctx.strokeStyle='#8a6a4a';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(r*0.55,-r*0.82);ctx.lineTo(r*0.55,-r*0.82-22);ctx.stroke();ctx.fillStyle='#d62828';ctx.beginPath();ctx.moveTo(r*0.55,-r*0.82-22);ctx.lineTo(r*0.55+12+Math.sin(S.t*4)*2,-r*0.82-18);ctx.lineTo(r*0.55,-r*0.82-14);ctx.closePath();ctx.fill();
   ctx.fillStyle='#2a2a30';ctx.fillRect(-r-14,-14,2,14);ctx.fillStyle='rgba(255,200,110,.95)';ctx.shadowColor='#ffb347';ctx.shadowBlur=10;ctx.fillRect(-r-17,-20,8,7);ctx.shadowBlur=0;
-  {const wob=Math.sin(S.t*3)*0.12;ctx.save();ctx.translate(r+18,0);ctx.rotate(wob);ctx.fillStyle='#1b1b1f';ctx.beginPath();ctx.ellipse(0,-11,7,11,0,0,6.283);ctx.fill();ctx.fillStyle='#ffffff';ctx.beginPath();ctx.ellipse(0,-9,4.5,8,0,0,6.283);ctx.fill();ctx.fillStyle='#1b1b1f';ctx.beginPath();ctx.arc(0,-20,4.5,0,6.283);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-1.5,-21,1.2,0,6.283);ctx.arc(1.5,-21,1.2,0,6.283);ctx.fill();ctx.fillStyle='#ff8c1a';ctx.beginPath();ctx.moveTo(-2,-19);ctx.lineTo(0,-16.5);ctx.lineTo(2,-19);ctx.closePath();ctx.fill();ctx.beginPath();ctx.ellipse(-3,0,3.5,1.6,0,0,6.283);ctx.ellipse(3,0,3.5,1.6,0,0,6.283);ctx.fill();ctx.strokeStyle='#d62828';ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(-5,-16);ctx.quadraticCurveTo(0,-13,5,-16);ctx.stroke();ctx.restore();}
+  ctx.restore();
+  // a huddle of penguins: one waving, one waddling about, one sliding on its belly, two chatting
+  drawPenguin(x+r+18,y,1,'wave',0);const wd=x+r+46+Math.sin(S.t*0.6)*16;drawPenguin(wd,y,0.85,'stand',1);
+  const sl=((S.t*0.12)%1);drawPenguin(x+r+30+sl*150,y-2+Math.sin(sl*Math.PI*6)*1.5,0.9,'slide',2);
+  drawPenguin(x-r-34,y,0.8,'stand',2);drawPenguin(x-r-48,y,0.7,'stand',0);
+  // a little frozen lake past the igloo with two ice-fishing holes
+  {const lx=x+r+150;ctx.fillStyle='#bfe3ff';ctx.beginPath();ctx.ellipse(lx,y+14,96,16,0,0,6.283);ctx.fill();ctx.strokeStyle='#f4f7fb';ctx.lineWidth=4;ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(lx,y+14,70,10,0,0,6.283);ctx.stroke();
+    drawIceHole(lx-40,y+14,1,1);drawIceHole(lx+44,y+12,2,-1);}
   ctx.restore();}
 function drawWorkshop(x,y){
   const w=250,h=130;ctx.save();ctx.translate(x,y);
@@ -2474,7 +2515,10 @@ function drawXmasGround(){
     drawXmasTree(x+400,y0+2,200,1);
     // frozen pond with skaters going round
     {const px=x+1000,py=y0+22;ctx.fillStyle='#bfe3ff';ctx.beginPath();ctx.ellipse(px,py,110,22,0,0,6.283);ctx.fill();ctx.strokeStyle='#f4f7fb';ctx.lineWidth=5;ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=1;for(let k=0;k<4;k++){ctx.beginPath();ctx.ellipse(px,py,80-k*18,14-k*3,0,0,6.283);ctx.stroke();}
-      for(let k=0;k<3;k++){const ph=S.t*0.7+k*2.1+r*6,sx=px+Math.cos(ph)*(70-k*15),sy=py+Math.sin(ph)*(13-k*3);drawSkater(sx,sy,ph*2,['#d62828','#2f6fe4','#7b2cbf'][k]);}}
+      for(let k=0;k<3;k++){const ph=S.t*0.7+k*2.1+r*6,sx=px+Math.cos(ph)*(62-k*15),sy=py+Math.sin(ph)*(11-k*3);drawSkater(sx,sy,ph*2,['#d62828','#2f6fe4','#7b2cbf'][k]);}
+      drawIceHole(px-96,py+2,3,1);drawIceHole(px+98,py+1,4,-1);}
+    // Santa gives the children a sleigh ride up and down the path
+    {const sx=x+1000+Math.sin(S.t*0.22+r*6)*420,dir=Math.cos(S.t*0.22+r*6)>0?1:-1;drawGroundSleigh(sx,y0+4,dir,r*4);}
     // snowman, carolers, a bonfire with mugs of cocoa, a market stall with candy canes
     drawSnowman(x+1140,y0+2);
     {const bx=x+1660;drawFire(bx,y0+2,13,r*6,1);ctx.fillStyle='#5a3a1a';for(const lx of[-16,-4,8]){ctx.save();ctx.translate(bx+lx,y0);ctx.rotate(lx*0.08);ctx.fillRect(-9,-3,18,5);ctx.restore();}
