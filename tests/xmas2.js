@@ -1,0 +1,3 @@
+load(__dir+'/stub.js');localStorage.setItem('hook-hero-xmas','1');localStorage.setItem('hook-hero-xmas-level','7');localStorage.setItem('hook-hero-map','xmas');localStorage.setItem('hook-hero-owned','classic,santa');localStorage.setItem('hook-hero-skin-xmas','santa');load(__dir+'/check.js');
+const E=__els;globalThis.__t=0;function step(n,dt){for(let i=0;i<n;i++){const fs=__rafs();for(const f of fs)f((i+1)*dt*1000+__t);}__t+=n*dt*1000;}
+step(3,0.016);print('reload: map',__S.map,'level',__S.xmasLevel,'skin',__skin().name);if(__S.map!=='xmas'||__S.xmasLevel!==7||__skin().id!=='santa')throw new Error('xmas save lost');print('XMAS2 OK');
