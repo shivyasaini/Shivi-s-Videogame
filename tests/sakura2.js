@@ -1,0 +1,3 @@
+load(__dir+'/stub.js');localStorage.setItem('hook-hero-sakura','1');localStorage.setItem('hook-hero-sakura-level','6');localStorage.setItem('hook-hero-map','sakura');localStorage.setItem('hook-hero-owned','classic,miko');localStorage.setItem('hook-hero-skin-sakura','miko');load(__dir+'/check.js');
+const E=__els;globalThis.__t=0;function step(n,dt){for(let i=0;i<n;i++){const fs=__rafs();for(const f of fs)f((i+1)*dt*1000+__t);}__t+=n*dt*1000;}
+step(3,0.016);print('reload: map',__S.map,'level',__S.sakuraLevel,'skin',__skin().name);if(__S.map!=='sakura'||__S.sakuraLevel!==6||__skin().id!=='miko')throw new Error('sakura save lost');print('SAKURA2 OK');
