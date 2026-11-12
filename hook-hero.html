@@ -2406,36 +2406,62 @@ function drawSpire(x,base,w,h,col,lit){
   ctx.fillStyle=col;ctx.fillRect(x-w/2-3,base-h-2,w+6,4);for(const sgn of[-1,1]){ctx.beginPath();ctx.moveTo(x+sgn*w/2-2.5,base-h+8);ctx.lineTo(x+sgn*w/2,base-h-w*0.7);ctx.lineTo(x+sgn*w/2+2.5,base-h+8);ctx.closePath();ctx.fill();}
   if(lit){const n=Math.max(1,Math.floor(h/24));for(let k=0;k<n;k++){const wy=base-h+12+k*24;if(((x*7+k*13)|0)%3===0)continue;const al=0.5+0.35*Math.sin(S.t*2+k+x*0.3);ctx.fillStyle='rgba(255,200,120,'+al.toFixed(2)+')';ctx.beginPath();ctx.moveTo(x-2.6,wy+9);ctx.lineTo(x-2.6,wy);ctx.arc(x,wy,2.6,Math.PI,0);ctx.lineTo(x+2.6,wy+9);ctx.closePath();ctx.fill();ctx.strokeStyle='rgba(20,20,30,.8)';ctx.lineWidth=0.7;ctx.beginPath();ctx.moveTo(x,wy-2.6);ctx.lineTo(x,wy+9);ctx.moveTo(x-2.6,wy+3);ctx.lineTo(x+2.6,wy+3);ctx.stroke();}}
   ctx.fillStyle=col;ctx.fillRect(x-0.9,base-h-w*2.1-11,1.8,11);ctx.fillStyle='#c9d1dc';ctx.beginPath();ctx.arc(x,base-h-w*2.1-12,1.3,0,6.283);ctx.fill();}
+function drawTurret(x,base,w,h,col,lit){
+  // a round tower with a conical roof, lancets and a little balcony
+  ctx.fillStyle=col;ctx.fillRect(x-w/2,base-h,w,h);ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(x+w*0.1,base-h,w*0.4,h);ctx.fillStyle='rgba(255,255,255,.06)';ctx.fillRect(x-w/2,base-h,w*0.15,h);
+  ctx.strokeStyle='rgba(255,255,255,.045)';ctx.lineWidth=1;for(let yy=base-h+6;yy<base;yy+=7){ctx.beginPath();ctx.moveTo(x-w/2,yy);ctx.lineTo(x+w/2,yy);ctx.stroke();}
+  ctx.fillStyle=col;ctx.fillRect(x-w/2-4,base-h-3,w+8,5);for(let k=-w/2-4;k<w/2+4;k+=6)ctx.fillRect(x+k,base-h-8,3.5,5);
+  ctx.beginPath();ctx.moveTo(x-w/2-6,base-h-6);ctx.quadraticCurveTo(x-w*0.2,base-h-w*1.2,x,base-h-w*1.9);ctx.quadraticCurveTo(x+w*0.2,base-h-w*1.2,x+w/2+6,base-h-6);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(190,205,230,.22)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x-w/2-6,base-h-6);ctx.quadraticCurveTo(x-w*0.2,base-h-w*1.2,x,base-h-w*1.9);ctx.stroke();
+  if(lit){for(let k=0;k<Math.floor(h/26);k++){const wy=base-h+14+k*26;ctx.fillStyle='rgba(255,200,120,'+(0.45+0.35*Math.sin(S.t*2+k+x*0.2)).toFixed(2)+')';ctx.beginPath();ctx.moveTo(x-2,wy+8);ctx.lineTo(x-2,wy);ctx.arc(x,wy,2,Math.PI,0);ctx.lineTo(x+2,wy+8);ctx.closePath();ctx.fill();}}
+  ctx.fillStyle='#c9d1dc';ctx.beginPath();ctx.arc(x,base-h-w*1.9-2,1.4,0,6.283);ctx.fill();}
+function drawGargoyle(x,y,dir){ctx.save();ctx.translate(x,y);ctx.scale(dir,1);ctx.fillStyle='#1b1f2a';ctx.beginPath();ctx.ellipse(0,0,7,4,0,0,6.283);ctx.fill();ctx.beginPath();ctx.arc(7,-3,3.5,0,6.283);ctx.fill();ctx.beginPath();ctx.moveTo(-3,-3);ctx.lineTo(-11,-12);ctx.lineTo(-1,-6);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(8,-6);ctx.lineTo(10,-10);ctx.lineTo(11,-5);ctx.closePath();ctx.fill();ctx.fillStyle='#b3202e';ctx.beginPath();ctx.arc(8.5,-3.5,0.8,0,6.283);ctx.fill();ctx.restore();}
 function drawCitadel(x,base,sc,lit){
-  // the citadel: a great cathedral of spires on a sheer crag, flying buttresses, a rose window, a glowing gate; light breaks behind it
-  ctx.save();ctx.translate(x,base);ctx.scale(sc,sc);const C1='#14171f',C2='#1c2029',C3='#242936',C4='#2c3240';
-  // a pale break in the clouds behind the spires
-  ctx.save();ctx.globalCompositeOperation='lighter';const bg=ctx.createRadialGradient(0,-240,20,0,-240,320);bg.addColorStop(0,'rgba(150,165,195,.22)');bg.addColorStop(1,'rgba(150,165,195,0)');ctx.fillStyle=bg;ctx.fillRect(-340,-560,680,560);ctx.restore();
-  // the crag: layered rock with ledges, falling away into the gorge
-  ctx.fillStyle='#161922';ctx.beginPath();ctx.moveTo(-250,120);ctx.lineTo(-230,30);ctx.lineTo(-190,-20);ctx.lineTo(-150,-40);ctx.lineTo(-120,-62);ctx.lineTo(120,-62);ctx.lineTo(160,-36);ctx.lineTo(200,-44);ctx.lineTo(240,10);ctx.lineTo(260,120);ctx.closePath();ctx.fill();
-  ctx.fillStyle='#1d212b';ctx.beginPath();ctx.moveTo(-230,30);ctx.lineTo(-170,-30);ctx.lineTo(-120,-62);ctx.lineTo(-100,-40);ctx.lineTo(-150,-10);ctx.lineTo(-200,40);ctx.closePath();ctx.fill();
-  ctx.strokeStyle='rgba(255,255,255,.05)';ctx.lineWidth=1;for(let k=-220;k<240;k+=22){ctx.beginPath();ctx.moveTo(k,110);ctx.lineTo(k+14,-20);ctx.stroke();}ctx.strokeStyle='rgba(0,0,0,.35)';for(let k=0;k<5;k++){ctx.beginPath();ctx.moveTo(-240+k*10,20+k*22);ctx.lineTo(240-k*8,24+k*22);ctx.stroke();}
-  // outer wards and lesser towers
-  for(const [sx,w,h] of [[-156,20,86],[156,20,80],[-204,13,46],[204,13,42]])drawSpire(sx,-52,w,h,C2,lit);
-  ctx.fillStyle=C2;ctx.fillRect(-126,-152,252,100);ctx.strokeStyle='rgba(255,255,255,.04)';for(let yy=-146;yy<-52;yy+=7){ctx.beginPath();ctx.moveTo(-126,yy);ctx.lineTo(126,yy);ctx.stroke();}ctx.fillStyle='rgba(0,0,0,.2)';ctx.fillRect(20,-152,106,100);
-  for(const sgn of[-1,1]){for(let k=0;k<4;k++){ctx.fillStyle=C3;ctx.beginPath();ctx.moveTo(sgn*126,-150+k*24);ctx.quadraticCurveTo(sgn*(146+k*4),-128+k*24,sgn*(158+k*4),-96+k*24);ctx.lineTo(sgn*(158+k*4),-86+k*24);ctx.quadraticCurveTo(sgn*(144+k*4),-116+k*24,sgn*126,-134+k*24);ctx.closePath();ctx.fill();}}
-  if(lit){for(let k=0;k<7;k++){const wx=-102+k*34,al=0.45+0.35*Math.sin(S.t*1.7+k);ctx.fillStyle='rgba(255,200,120,'+al.toFixed(2)+')';ctx.beginPath();ctx.moveTo(wx-5,-68);ctx.lineTo(wx-5,-112);ctx.arc(wx,-112,5,Math.PI,0);ctx.lineTo(wx+5,-68);ctx.closePath();ctx.fill();ctx.strokeStyle='rgba(20,20,30,.85)';ctx.lineWidth=0.8;ctx.beginPath();ctx.moveTo(wx,-117);ctx.lineTo(wx,-68);ctx.moveTo(wx-5,-98);ctx.lineTo(wx+5,-98);ctx.moveTo(wx-5,-84);ctx.lineTo(wx+5,-84);ctx.stroke();}}
-  // battlements and statues along the parapet
-  ctx.fillStyle=C3;for(let k=-120;k<126;k+=14)ctx.fillRect(k,-160,8,10);for(const sx of[-60,0,60]){ctx.fillStyle='#2c3240';ctx.fillRect(sx-3,-176,6,16);ctx.beginPath();ctx.arc(sx,-179,3,0,6.283);ctx.fill();}
-  // the great towers
-  for(const [sx,w,h] of [[-96,24,118],[96,24,110],[-42,17,160],[42,17,152]])drawSpire(sx,-152,w,h,C3,lit);
-  drawSpire(0,-152,36,224,C4,lit);
-  // the rose window on the great tower
-  {const ry=-262;ctx.fillStyle='#0b0d14';ctx.beginPath();ctx.arc(0,ry,14,0,6.283);ctx.fill();ctx.save();ctx.globalCompositeOperation='lighter';const rg=ctx.createRadialGradient(0,ry,2,0,ry,26);rg.addColorStop(0,'rgba(200,60,70,.35)');rg.addColorStop(1,'rgba(200,60,70,0)');ctx.fillStyle=rg;ctx.beginPath();ctx.arc(0,ry,26,0,6.283);ctx.fill();ctx.restore();
-    ctx.strokeStyle='rgba(179,32,46,.9)';ctx.lineWidth=1.2;for(let i=0;i<10;i++){const a=i/10*6.283;ctx.beginPath();ctx.moveTo(0,ry);ctx.lineTo(Math.cos(a)*13,ry+Math.sin(a)*13);ctx.stroke();ctx.fillStyle=i%2?'rgba(179,32,46,.7)':'rgba(90,130,190,.65)';ctx.beginPath();ctx.arc(Math.cos(a+0.31)*8,ry+Math.sin(a+0.31)*8,2.3,0,6.283);ctx.fill();}ctx.strokeStyle='#c9d1dc';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(0,ry,14,0,6.283);ctx.stroke();ctx.fillStyle='#ffd27a';ctx.beginPath();ctx.arc(0,ry,2,0,6.283);ctx.fill();}
-  // the gate at the foot, lit from inside, with a stair of its own and two braziers
-  ctx.fillStyle='#0b0d14';ctx.beginPath();ctx.moveTo(-14,-52);ctx.lineTo(-14,-82);ctx.arc(0,-82,14,Math.PI,0);ctx.lineTo(14,-52);ctx.closePath();ctx.fill();const gl=0.7+0.3*Math.sin(S.t*5);ctx.fillStyle='rgba(255,190,110,'+(0.75*gl).toFixed(2)+')';ctx.shadowColor='#ffb347';ctx.shadowBlur=26;ctx.beginPath();ctx.moveTo(-10,-52);ctx.lineTo(-10,-80);ctx.arc(0,-80,10,Math.PI,0);ctx.lineTo(10,-52);ctx.closePath();ctx.fill();ctx.shadowBlur=0;
-  for(const sgn of[-1,1]){ctx.fillStyle='#2c3240';ctx.fillRect(sgn*26-3,-66,6,14);drawFire(sgn*26,-66,6,sgn,1,true);}
-  for(let k=0;k<6;k++){ctx.fillStyle=k%2?'#2a2f3b':'#232833';ctx.fillRect(-20-k*4,-52+k*5,40+k*8,5);}
-  // flags on the tallest spires
-  for(const [fx,fy] of [[-42,-312],[42,-304],[0,-376]]){ctx.fillStyle='#8a1c2b';ctx.beginPath();ctx.moveTo(fx,fy);ctx.quadraticCurveTo(fx+9+Math.sin(S.t*4+fx)*2,fy+3,fx+16,fy+2+Math.sin(S.t*4+fx)*2);ctx.lineTo(fx,fy+7);ctx.closePath();ctx.fill();}
-  // lesser spires crowding behind the walls
-  for(let k=0;k<18;k++){const sx=-220+k*26+((k*7)%3)*5,hh=44+((k*13)%5)*20;drawSpire(sx,-64-((k*11)%3)*22,8+(k%3)*2,hh,k%2?C1:C2,false);}
+  // the citadel: a layered gothic fortress on a sheer crag; curtain wall and turrets, an arcaded nave braced by buttresses,
+  // transept towers linked by covered bridges, a bell tower, the great spire with its rose window, and a gatehouse at the foot
+  ctx.save();ctx.translate(x,base);ctx.scale(sc,sc);const C1='#121520',C2='#191d27',C3='#212633',C4='#2a3040',C5='#323849';
+  // light breaking behind the spires
+  ctx.save();ctx.globalCompositeOperation='lighter';const bg=ctx.createRadialGradient(0,-300,20,0,-300,420);bg.addColorStop(0,'rgba(150,165,195,.24)');bg.addColorStop(1,'rgba(150,165,195,0)');ctx.fillStyle=bg;ctx.fillRect(-440,-720,880,720);ctx.restore();
+  // the crag with ledges, a cave mouth glowing at the foot
+  ctx.fillStyle='#161922';ctx.beginPath();ctx.moveTo(-340,140);ctx.lineTo(-320,40);ctx.lineTo(-290,-10);ctx.lineTo(-250,-40);ctx.lineTo(-200,-56);ctx.lineTo(200,-56);ctx.lineTo(250,-36);ctx.lineTo(290,-44);ctx.lineTo(330,20);ctx.lineTo(350,140);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#1d212b';ctx.beginPath();ctx.moveTo(-320,40);ctx.lineTo(-262,-28);ctx.lineTo(-200,-56);ctx.lineTo(-170,-30);ctx.lineTo(-230,0);ctx.lineTo(-290,50);ctx.closePath();ctx.fill();ctx.fillStyle='#131620';ctx.beginPath();ctx.moveTo(250,-36);ctx.lineTo(300,10);ctx.lineTo(340,120);ctx.lineTo(260,120);ctx.lineTo(230,20);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.05)';ctx.lineWidth=1;for(let k=-310;k<330;k+=20){ctx.beginPath();ctx.moveTo(k,130);ctx.lineTo(k+16,-20);ctx.stroke();}ctx.strokeStyle='rgba(0,0,0,.35)';for(let k=0;k<6;k++){ctx.beginPath();ctx.moveTo(-330+k*10,10+k*22);ctx.lineTo(340-k*8,14+k*22);ctx.stroke();}
+  ctx.fillStyle='#0b0d14';ctx.beginPath();ctx.moveTo(180,120);ctx.quadraticCurveTo(200,70,224,120);ctx.closePath();ctx.fill();ctx.fillStyle='rgba(255,170,90,.25)';ctx.beginPath();ctx.moveTo(186,120);ctx.quadraticCurveTo(200,84,218,120);ctx.closePath();ctx.fill();
+  // the back rank of lesser spires
+  for(let k=0;k<26;k++){const sx=-300+k*24+((k*7)%3)*5,hh=60+((k*13)%6)*22;drawSpire(sx,-60-((k*11)%4)*18,8+(k%3)*2,hh,k%2?C1:C2,false);}
+  // curtain wall with crenellations, arrow slits and corner turrets
+  ctx.fillStyle=C2;ctx.fillRect(-270,-100,540,48);ctx.strokeStyle='rgba(255,255,255,.04)';for(let yy=-94;yy<-52;yy+=7){ctx.beginPath();ctx.moveTo(-270,yy);ctx.lineTo(270,yy);ctx.stroke();}
+  for(let k=-268;k<270;k+=14)ctx.fillRect(k,-108,8,9);ctx.fillStyle='rgba(0,0,0,.6)';for(let k=-250;k<260;k+=30)ctx.fillRect(k,-90,2.5,14);
+  ctx.fillStyle=C2;for(let k=-260;k<260;k+=52){ctx.beginPath();ctx.moveTo(k,-52);ctx.lineTo(k+8,-70);ctx.lineTo(k+16,-52);ctx.closePath();ctx.fill();}
+  drawTurret(-270,-52,30,120,C3,lit);drawTurret(270,-52,30,112,C3,lit);drawTurret(-200,-52,22,90,C2,lit);drawTurret(200,-52,22,84,C2,lit);
+  for(const gx of[-236,-120,120,236])drawGargoyle(gx,-104,gx<0?-1:1);
+  // the nave: a long arcaded hall braced by flying buttresses topped with pinnacles
+  ctx.fillStyle=C3;ctx.fillRect(-170,-210,340,110);ctx.strokeStyle='rgba(255,255,255,.04)';for(let yy=-204;yy<-100;yy+=7){ctx.beginPath();ctx.moveTo(-170,yy);ctx.lineTo(170,yy);ctx.stroke();}ctx.fillStyle='rgba(0,0,0,.22)';ctx.fillRect(40,-210,130,110);
+  for(let k=0;k<9;k++){const wx=-144+k*36;if(lit){const al=0.45+0.35*Math.sin(S.t*1.7+k);ctx.fillStyle='rgba(255,200,120,'+al.toFixed(2)+')';ctx.beginPath();ctx.moveTo(wx-7,-120);ctx.lineTo(wx-7,-172);ctx.arc(wx,-172,7,Math.PI,0);ctx.lineTo(wx+7,-120);ctx.closePath();ctx.fill();ctx.strokeStyle='rgba(20,20,30,.85)';ctx.lineWidth=0.9;ctx.beginPath();ctx.moveTo(wx,-179);ctx.lineTo(wx,-120);ctx.moveTo(wx-7,-150);ctx.lineTo(wx+7,-150);ctx.moveTo(wx-3.5,-172);ctx.arc(wx-3.5,-168,3.5,Math.PI,0);ctx.moveTo(wx+3.5,-172);ctx.arc(wx+3.5,-168,3.5,Math.PI,0);ctx.stroke();}
+    ctx.fillStyle=C4;ctx.fillRect(wx-21,-214,6,114);ctx.beginPath();ctx.moveTo(wx-21,-214);ctx.lineTo(wx-18,-230);ctx.lineTo(wx-15,-214);ctx.closePath();ctx.fill();ctx.strokeStyle=C4;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(wx-18,-200);ctx.quadraticCurveTo(wx-30,-150,wx-34,-100);ctx.stroke();ctx.fillStyle='#2c3240';ctx.fillRect(wx-20,-240,4,10);ctx.beginPath();ctx.arc(wx-18,-243,2.4,0,6.283);ctx.fill();}
+  ctx.fillStyle=C4;for(let k=-170;k<170;k+=12)ctx.fillRect(k,-218,7,8);for(const gx of[-150,-78,-6,66,138])drawGargoyle(gx,-212,gx<0?-1:1);
+  // ivy climbing the north wall
+  ctx.strokeStyle='#1f3a28';ctx.lineWidth=1.6;for(let k=0;k<5;k++){ctx.beginPath();ctx.moveTo(-166+k*7,-100);ctx.quadraticCurveTo(-162+k*7+Math.sin(k)*8,-150,-156+k*7,-190+k*8);ctx.stroke();}ctx.fillStyle='#1f3a28';for(let k=0;k<22;k++){ctx.beginPath();ctx.ellipse(-166+(k%5)*7+Math.sin(k)*4,-104-k*4,2.6,1.6,k,0,6.283);ctx.fill();}
+  // transept towers, linked to the great tower by covered bridges
+  for(const [sx,w,h] of [[-118,30,150],[118,30,142]])drawSpire(sx,-210,w,h,C4,lit);
+  for(const sgn of[-1,1]){ctx.fillStyle=C3;ctx.beginPath();ctx.moveTo(sgn*103,-300);ctx.lineTo(sgn*30,-312);ctx.lineTo(sgn*30,-296);ctx.lineTo(sgn*103,-284);ctx.closePath();ctx.fill();ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.moveTo(sgn*103,-300);ctx.lineTo(sgn*30,-312);ctx.lineTo(sgn*30,-306);ctx.lineTo(sgn*103,-294);ctx.closePath();ctx.fill();for(let k=1;k<6;k++){const u=k/6,bx=sgn*(103-73*u),by=-300-12*u;ctx.fillStyle='rgba(255,200,120,.6)';ctx.fillRect(bx-1.5,by+4,3,6);}}
+  for(const [sx,w,h] of [[-56,20,230],[56,20,222]])drawSpire(sx,-210,w,h,C4,lit);
+  // the bell tower on the left shoulder, bell swinging
+  ctx.fillStyle=C4;ctx.fillRect(-200,-260,40,160);ctx.fillStyle='#0b0d14';ctx.beginPath();ctx.moveTo(-192,-212);ctx.lineTo(-192,-240);ctx.arc(-180,-240,12,Math.PI,0);ctx.lineTo(-168,-212);ctx.closePath();ctx.fill();ctx.save();ctx.translate(-180,-238);ctx.rotate(Math.sin(S.t*1.3)*0.35);ctx.fillStyle='#8a7a3a';ctx.beginPath();ctx.moveTo(-6,0);ctx.quadraticCurveTo(-7,14,-9,18);ctx.lineTo(9,18);ctx.quadraticCurveTo(7,14,6,0);ctx.closePath();ctx.fill();ctx.fillStyle='#c9a24a';ctx.beginPath();ctx.arc(0,20,2.5,0,6.283);ctx.fill();ctx.restore();ctx.fillStyle=C4;ctx.beginPath();ctx.moveTo(-204,-260);ctx.lineTo(-180,-300);ctx.lineTo(-156,-260);ctx.closePath();ctx.fill();
+  // the great tower and spire
+  drawSpire(0,-210,50,290,C5,lit);
+  {const ry=-380;ctx.fillStyle='#0b0d14';ctx.beginPath();ctx.arc(0,ry,19,0,6.283);ctx.fill();ctx.save();ctx.globalCompositeOperation='lighter';const rg=ctx.createRadialGradient(0,ry,2,0,ry,40);rg.addColorStop(0,'rgba(210,70,80,.4)');rg.addColorStop(1,'rgba(210,70,80,0)');ctx.fillStyle=rg;ctx.beginPath();ctx.arc(0,ry,40,0,6.283);ctx.fill();ctx.restore();
+    ctx.strokeStyle='rgba(179,32,46,.9)';ctx.lineWidth=1.2;for(let i=0;i<12;i++){const a=i/12*6.283;ctx.beginPath();ctx.moveTo(0,ry);ctx.lineTo(Math.cos(a)*18,ry+Math.sin(a)*18);ctx.stroke();ctx.fillStyle=i%2?'rgba(179,32,46,.72)':'rgba(90,130,190,.66)';ctx.beginPath();ctx.arc(Math.cos(a+0.26)*11,ry+Math.sin(a+0.26)*11,2.8,0,6.283);ctx.fill();}ctx.strokeStyle='#c9d1dc';ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(0,ry,19,0,6.283);ctx.stroke();ctx.beginPath();ctx.arc(0,ry,6,0,6.283);ctx.stroke();ctx.fillStyle='#ffd27a';ctx.beginPath();ctx.arc(0,ry,2.2,0,6.283);ctx.fill();}
+  for(const [sx,sy] of [[-25,-440],[25,-440],[-25,-320],[25,-320]]){ctx.fillStyle='#2c3240';ctx.fillRect(sx-2,sy-10,4,10);ctx.beginPath();ctx.arc(sx,sy-12,2.4,0,6.283);ctx.fill();}
+  for(const [fx,fy] of [[-56,-472],[56,-464],[0,-520],[-118,-380],[118,-372]]){ctx.fillStyle='#8a1c2b';ctx.beginPath();ctx.moveTo(fx,fy);ctx.quadraticCurveTo(fx+10+Math.sin(S.t*4+fx)*2,fy+3,fx+18,fy+2+Math.sin(S.t*4+fx)*2);ctx.lineTo(fx,fy+8);ctx.closePath();ctx.fill();}
+  // long banners hanging from the nave
+  for(const bx of[-60,60]){ctx.fillStyle='#6e1620';ctx.beginPath();ctx.moveTo(bx-7,-200);ctx.lineTo(bx+7,-200);ctx.lineTo(bx+7+Math.sin(S.t*2+bx)*2,-130);ctx.lineTo(bx,-120);ctx.lineTo(bx-7+Math.sin(S.t*2+bx)*2,-130);ctx.closePath();ctx.fill();ctx.fillStyle='#c9a24a';ctx.beginPath();ctx.arc(bx,-165,3,0,6.283);ctx.fill();ctx.fillRect(bx-8,-202,16,2);}
+  // the gatehouse at the foot: twin turrets, portcullis, lit arch, braziers and a stair
+  ctx.fillStyle=C3;ctx.fillRect(-46,-100,92,48);for(let k=-46;k<46;k+=10)ctx.fillRect(k,-106,6,7);drawTurret(-46,-52,18,70,C4,lit);drawTurret(46,-52,18,64,C4,lit);
+  ctx.fillStyle='#0b0d14';ctx.beginPath();ctx.moveTo(-16,-52);ctx.lineTo(-16,-84);ctx.arc(0,-84,16,Math.PI,0);ctx.lineTo(16,-52);ctx.closePath();ctx.fill();const gl=0.7+0.3*Math.sin(S.t*5);ctx.fillStyle='rgba(255,190,110,'+(0.75*gl).toFixed(2)+')';ctx.shadowColor='#ffb347';ctx.shadowBlur=28;ctx.beginPath();ctx.moveTo(-12,-52);ctx.lineTo(-12,-82);ctx.arc(0,-82,12,Math.PI,0);ctx.lineTo(12,-52);ctx.closePath();ctx.fill();ctx.shadowBlur=0;
+  ctx.strokeStyle='#1c1f28';ctx.lineWidth=1.4;for(let k=-10;k<=10;k+=5){ctx.beginPath();ctx.moveTo(k,-52);ctx.lineTo(k,-74);ctx.stroke();}ctx.beginPath();ctx.moveTo(-12,-66);ctx.lineTo(12,-66);ctx.stroke();
+  for(const sgn of[-1,1]){ctx.fillStyle='#2c3240';ctx.fillRect(sgn*30-3,-66,6,14);drawFire(sgn*30,-66,6,sgn,1,true);}
+  for(let k=0;k<7;k++){ctx.fillStyle=k%2?'#2a2f3b':'#232833';ctx.fillRect(-22-k*4,-52+k*5,44+k*8,5);}
   ctx.restore();}
 function drawGothicBackdrop(){
   if(!gothicScene)gothicScene={last:S.t,crows:[],fog:[],bolt:0,flash:0};const gs=gothicScene,dt=Math.min(0.05,Math.max(0,S.t-gs.last));gs.last=S.t;
@@ -2452,9 +2478,9 @@ function drawGothicBackdrop(){
     const mg=ctx.createLinearGradient(0,hzn-hgt,0,hzn+24);mg.addColorStop(0,'rgba(140,150,170,0)');mg.addColorStop(1,'rgba(140,150,170,.42)');ctx.fillStyle=mg;ctx.fillRect(0,hzn-hgt,W,hgt+24);}
   for(const f of gs.fog){if(f.layer!==0)continue;const sp=W+800,fx=(((f.x*W)+S.t*f.sp-S.camX*f.par)%sp+sp)%sp-400,fy=f.y*H*0.6+Math.sin(S.t*0.3+f.x*6)*6;const fg=ctx.createRadialGradient(fx,fy,0,fx,fy,f.w);fg.addColorStop(0,'rgba(150,160,178,'+f.al.toFixed(2)+')');fg.addColorStop(1,'rgba(150,160,178,0)');ctx.fillStyle=fg;ctx.beginPath();ctx.ellipse(fx,fy,f.w,f.w*0.26,0,0,6.283);ctx.fill();}
   // the citadel high on the right, the gorge and bridge beneath it, a winding stair climbing the crag toward the gate
-  {const cx=W*0.76-S.camX*0.025,cb=hzn-30,sc=1.35;drawCitadel(cx,cb,sc,1);
+  {const cx=W*0.78-S.camX*0.025,cb=hzn-26,sc=1.6;drawCitadel(cx,cb,sc,1);
     // the gorge wall under the crag and the bridge arching across to the near hills
-    const bx0=cx-250*sc,bx1=cx-640,by=cb+80;ctx.fillStyle='#14171f';ctx.beginPath();ctx.moveTo(bx0+40,cb+120*sc);ctx.lineTo(bx0+20,by+60);ctx.lineTo(bx0-30,by+170);ctx.lineTo(cx+300*sc,by+170);ctx.lineTo(cx+280*sc,cb+120*sc);ctx.closePath();ctx.fill();
+    const bx0=cx-330*sc,bx1=cx-640-80*sc,by=cb+80;ctx.fillStyle='#14171f';ctx.beginPath();ctx.moveTo(bx0+40,cb+120*sc);ctx.lineTo(bx0+20,by+60);ctx.lineTo(bx0-30,by+170);ctx.lineTo(cx+300*sc,by+170);ctx.lineTo(cx+280*sc,cb+120*sc);ctx.closePath();ctx.fill();
     ctx.fillStyle='#1c1f28';ctx.fillRect(bx1,by-10,bx0-bx1+40,12);ctx.strokeStyle='rgba(255,255,255,.08)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(bx1,by-10);ctx.lineTo(bx0+40,by-10);ctx.stroke();for(let k=0;k<6;k++){const px=bx1+k*(bx0-bx1+40)/6,aw=(bx0-bx1+40)/6;ctx.fillStyle='#1c1f28';ctx.fillRect(px,by,12,110);ctx.beginPath();ctx.arc(px+aw/2,by+8,aw/2-7,Math.PI,0);ctx.fill();ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.arc(px+aw/2,by+8,aw/2-10,Math.PI,0);ctx.fill();}
     for(let k=0;k<14;k++)ctx.fillRect(bx1+k*(bx0-bx1+40)/14,by-18,2.5,8);
     // the waterfall into the gorge, several streams and a pool of mist
