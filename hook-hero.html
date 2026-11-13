@@ -2625,6 +2625,33 @@ function drawGothicFog(){
 }
 // ==== Sakura Valley: dusk over Fuji, blossom everywhere, nothing in a hurry ====
 let sakuraScene=null;
+function drawSukiCar(x,y,dir,drift,sp,spin,donut){
+  // Suki's Honda S2000 from 2 Fast 2 Furious: long bonnet, cabin set back, twin roll hoops, tall rear wing, pink with the white swirl
+  // and flower graphics down the flank, chrome rims, blue neon underglow, and Suki at the wheel. spin = donut rotation
+  ctx.save();ctx.translate(x,y);
+  if(sp>0&&!donut){for(let k=0;k<10;k++){const ph=(S.t*2.2+k*0.1)%1;ctx.fillStyle='rgba(235,235,245,'+(0.5*(1-ph)*Math.min(1,sp)).toFixed(2)+')';ctx.beginPath();ctx.arc(-dir*(46+ph*60+k*5),-4-ph*16,6+ph*14,0,6.283);ctx.fill();}}
+  if(donut){ctx.strokeStyle='rgba(30,30,40,.35)';ctx.lineWidth=6;ctx.beginPath();ctx.ellipse(0,3,42,10,0,0,6.283);ctx.stroke();for(let k=0;k<12;k++){const ph=(S.t*1.6+k*0.083)%1,an=k*0.52+S.t*5;ctx.fillStyle='rgba(235,235,245,'+(0.45*(1-ph)).toFixed(2)+')';ctx.beginPath();ctx.arc(Math.cos(an)*(38+ph*30),Math.sin(an)*(9+ph*8)-ph*20,6+ph*14,0,6.283);ctx.fill();}}
+  ctx.rotate(-drift*0.14*dir);ctx.scale(dir,1);
+  // underglow and shadow
+  ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(0,1,58,6,0,0,6.283);ctx.fill();ctx.save();ctx.globalCompositeOperation='lighter';const ug=ctx.createRadialGradient(0,0,4,0,0,56);ug.addColorStop(0,'rgba(255,90,180,.55)');ug.addColorStop(1,'rgba(255,90,180,0)');ctx.fillStyle=ug;ctx.beginPath();ctx.ellipse(0,0,56,10,0,0,6.283);ctx.fill();ctx.restore();
+  // body: long low bonnet to the right, short deck to the left
+  const g=ctx.createLinearGradient(0,-28,0,-3);g.addColorStop(0,'#ff9ccb');g.addColorStop(0.45,'#ff58a3');g.addColorStop(1,'#c42c72');ctx.fillStyle=g;
+  ctx.beginPath();ctx.moveTo(-56,-7);ctx.lineTo(-56,-17);ctx.quadraticCurveTo(-54,-21,-46,-21);ctx.lineTo(-30,-21);ctx.lineTo(-22,-30);ctx.quadraticCurveTo(-10,-33,2,-31);ctx.lineTo(10,-29);ctx.lineTo(22,-20);ctx.lineTo(48,-17);ctx.quadraticCurveTo(58,-16,58,-10);ctx.lineTo(58,-6);ctx.quadraticCurveTo(58,-2,54,-2);ctx.lineTo(-52,-2);ctx.quadraticCurveTo(-57,-2,-56,-7);ctx.closePath();ctx.fill();ctx.strokeStyle='rgba(0,0,0,.28)';ctx.lineWidth=0.8;ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.18)';ctx.beginPath();ctx.moveTo(22,-20);ctx.lineTo(48,-17);ctx.lineTo(48,-15);ctx.lineTo(22,-18);ctx.closePath();ctx.fill();ctx.strokeStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.moveTo(22,-20);ctx.lineTo(24,-3);ctx.moveTo(-30,-21);ctx.lineTo(-30,-3);ctx.stroke();
+  // the swirl and flowers
+  ctx.strokeStyle='#ffffff';ctx.lineWidth=2.6;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-50,-9);ctx.quadraticCurveTo(-30,-19,-10,-9);ctx.quadraticCurveTo(8,0,30,-10);ctx.quadraticCurveTo(44,-16,54,-9);ctx.stroke();ctx.strokeStyle='#9fd8ff';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(-48,-5);ctx.quadraticCurveTo(-28,-15,-8,-6);ctx.quadraticCurveTo(10,3,32,-7);ctx.stroke();ctx.lineCap='butt';
+  for(const [fx,fy,fr] of[[-36,-14,3.4],[0,-18,2.6],[36,-12,3]]){for(let k=0;k<5;k++){const a=k/5*6.283+fx;ctx.fillStyle=k%2?'#ffffff':'#ffe6f2';ctx.beginPath();ctx.ellipse(fx+Math.cos(a)*fr,fy+Math.sin(a)*fr,fr*0.9,fr*0.5,a,0,6.283);ctx.fill();}ctx.fillStyle='#9fd8ff';ctx.beginPath();ctx.arc(fx,fy,fr*0.4,0,6.283);ctx.fill();}
+  // windscreen, hoops, interior, Suki
+  ctx.fillStyle='rgba(40,50,80,.85)';ctx.beginPath();ctx.moveTo(10,-29);ctx.lineTo(22,-20);ctx.lineTo(20,-19);ctx.lineTo(6,-27);ctx.closePath();ctx.fill();ctx.strokeStyle='#e8ecf2';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(10,-29);ctx.lineTo(22,-20);ctx.stroke();
+  ctx.fillStyle='#2a2a30';ctx.fillRect(-22,-28,24,7);ctx.fillStyle='#1b1b1f';for(const hx of[-16,-4]){ctx.beginPath();ctx.arc(hx,-31,4,Math.PI,0);ctx.fill();}
+  ctx.fillStyle='#ff3d8a';ctx.fillRect(-13,-33,9,8);ctx.fillStyle='#f1c9a5';ctx.beginPath();ctx.arc(-6,-36,4.2,0,6.283);ctx.fill();ctx.fillStyle='#ff5fa2';ctx.beginPath();ctx.arc(-6,-38,4.6,Math.PI,0);ctx.fill();ctx.fillRect(-10.6,-38,2.6,10);ctx.fillRect(-4,-39,8,2);ctx.strokeStyle='#f1c9a5';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(-3,-30);ctx.lineTo(6,-26);ctx.stroke();ctx.strokeStyle='#1b1b1f';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(7,-25,3.2,0,6.283);ctx.stroke();
+  // the tall rear wing on its stanchions
+  ctx.fillStyle='#1b1b1f';ctx.fillRect(-50,-32,3,12);ctx.fillRect(-38,-32,3,12);ctx.fillStyle='#ff58a3';ctx.beginPath();ctx.moveTo(-58,-34);ctx.lineTo(-28,-34);ctx.lineTo(-26,-31);ctx.lineTo(-60,-31);ctx.closePath();ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(-56,-33.5,26,1);
+  // lights, grille, plate, exhaust
+  ctx.fillStyle='#fff6c8';ctx.shadowColor='#fff6c8';ctx.shadowBlur=sp>0?12:0;ctx.beginPath();ctx.moveTo(50,-15);ctx.lineTo(58,-13);ctx.lineTo(58,-9);ctx.lineTo(50,-10);ctx.closePath();ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#1b1b1f';ctx.fillRect(48,-7,10,3);ctx.fillStyle='#ff2d2d';ctx.shadowColor='#ff2d2d';ctx.shadowBlur=8;ctx.fillRect(-57,-15,3,5);ctx.shadowBlur=0;ctx.fillStyle='#e8ecf2';ctx.fillRect(-55,-9,9,4);ctx.fillStyle='#1b1b1f';ctx.font='3px sans-serif';ctx.fillText('SUKI',-54.5,-6);ctx.fillStyle='#9aa3ad';ctx.beginPath();ctx.ellipse(-56,-3,3,1.6,0,0,6.283);ctx.fill();
+  // wheels with chrome five-spokes
+  for(const wx of[-34,36]){ctx.fillStyle='#1b1b1f';ctx.beginPath();ctx.arc(wx,-2,9.5,0,6.283);ctx.fill();ctx.fillStyle='#c9d1dc';ctx.beginPath();ctx.arc(wx,-2,6,0,6.283);ctx.fill();ctx.strokeStyle='#5a5f6c';ctx.lineWidth=1.3;for(let k=0;k<5;k++){const a=k/5*6.283+S.t*sp*12;ctx.beginPath();ctx.moveTo(wx,-2);ctx.lineTo(wx+Math.cos(a)*5.5,-2+Math.sin(a)*5.5);ctx.stroke();}ctx.fillStyle='#ff5fa2';ctx.beginPath();ctx.arc(wx,-2,1.5,0,6.283);ctx.fill();}
+  ctx.restore();}
 function drawChochin(x,y,r,big,lit){
   // a paper lantern: string, black caps, warm paper, ribs
   ctx.strokeStyle='rgba(60,30,30,.6)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x,y-r*1.3);ctx.lineTo(x,y-r*1.3-54);ctx.stroke();
@@ -2634,15 +2661,32 @@ function drawChochin(x,y,r,big,lit){
   if(big){ctx.fillStyle='#1b1b1f';ctx.font='bold '+Math.round(r*0.9)+'px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('福',x,y+1);ctx.textAlign='start';ctx.textBaseline='alphabetic';}
   if(lit){ctx.strokeStyle='#ffd27a';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y,r*0.95+3,r*1.2+3,0,0,6.283);ctx.stroke();}
   ctx.strokeStyle='#c0392b';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x,y+r*1.4);ctx.lineTo(x,y+r*1.4+8+Math.sin(S.t*3+x)*2);ctx.stroke();}
+const TREE_CACHE={};
+function growBranches(c,rnd,x,y,ang,len,w,depth,pts,col){
+  // a branch that bends a little, then splits into two or three thinner children fanning out; records points for blossom
+  const n=4,cx=x+Math.cos(ang)*len*0.5+Math.cos(ang+1.57)*(rnd()-0.5)*len*0.3,cy=y+Math.sin(ang)*len*0.5+Math.sin(ang+1.57)*(rnd()-0.5)*len*0.3,ex=x+Math.cos(ang)*len,ey=y+Math.sin(ang)*len;
+  c.strokeStyle=col||'#3b2a26';c.lineCap='round';let px=x,py=y;for(let i=1;i<=n;i++){const t=i/n,qx=(1-t)*(1-t)*x+2*(1-t)*t*cx+t*t*ex,qy=(1-t)*(1-t)*y+2*(1-t)*t*cy+t*t*ey;c.lineWidth=Math.max(0.5,w*(1-t*0.35));c.beginPath();c.moveTo(px,py);c.lineTo(qx,qy);c.stroke();px=qx;py=qy;pts.push([qx,qy,depth]);}
+  c.lineCap='butt';if(depth<=0||len<5)return;
+  const kids=depth>2?3:2;for(let k=0;k<kids;k++){const spread=0.45+rnd()*0.5,a2=ang+(k-(kids-1)/2)*spread+(rnd()-0.5)*0.35,l2=len*(0.6+rnd()*0.18),w2=w*0.62;growBranches(c,rnd,ex,ey,a2,l2,w2,depth-1,pts,col);}}
+function paintBlossom(c,rnd,pts,dense){
+  // soft volume, then hundreds of tiny petals, open flowers and highlights clustered round the finer branches
+  const tips=pts.filter(p=>p[2]<=2);
+  for(const [x,y,d] of tips){if(d>1&&rnd()>0.6)continue;const r=(dense?13:10)-d*2;const g=c.createRadialGradient(x-r*0.3,y-r*0.3,r*0.15,x,y,r*1.05);g.addColorStop(0,'rgba(255,224,235,.95)');g.addColorStop(0.6,'rgba(247,182,204,.85)');g.addColorStop(1,'rgba(226,138,170,0)');c.fillStyle=g;c.beginPath();c.arc(x,y,r*1.05,0,6.283);c.fill();}
+  const tones=['#e08fb0','#ee9fbd','#f5b6cc','#f9c9da','#ffdde8'],per=dense?2:1;
+  for(let layer=0;layer<5;layer++){c.fillStyle=tones[layer];for(const [x,y,d] of tips){const n=per+(2-d);for(let k=0;k<n;k++){const a=rnd()*6.283,rr=Math.pow(rnd(),0.55)*(10-d*2),er=1.2+rnd()*1.5;c.beginPath();c.ellipse(x+Math.cos(a)*rr,y+Math.sin(a)*rr*0.9-layer*0.6,er*1.3,er*0.8,rnd()*6.283,0,6.283);c.fill();}}}
+  if(dense){for(const [x,y,d] of tips){if(rnd()>0.22)continue;const a=rnd()*6.283,rr=rnd()*8,fx=x+Math.cos(a)*rr,fy=y+Math.sin(a)*rr,fr=2+rnd()*1.1,rot=rnd()*6.283;for(let p2=0;p2<5;p2++){const pa=rot+p2/5*6.283;c.fillStyle=p2%2?'#ffe6ee':'#ffd3e0';c.beginPath();c.ellipse(fx+Math.cos(pa)*fr*0.9,fy+Math.sin(pa)*fr*0.9,fr*0.75,fr*0.45,pa,0,6.283);c.fill();}c.fillStyle='#e0457b';c.beginPath();c.arc(fx,fy,fr*0.28,0,6.283);c.fill();c.fillStyle='#ffe98a';c.beginPath();c.arc(fx,fy,fr*0.14,0,6.283);c.fill();}
+    c.fillStyle='rgba(255,255,255,.8)';for(const [x,y,d] of tips){if(rnd()>0.35)continue;const a=rnd()*6.283,rr=rnd()*9;c.beginPath();c.arc(x+Math.cos(a)*rr,y+Math.sin(a)*rr,0.7+rnd()*0.8,0,6.283);c.fill();}}}
+function blossomSprite(seed,lite){
+  const key=seed+(lite?'L':'F');if(TREE_CACHE[key])return TREE_CACHE[key];
+  const cv=document.createElement('canvas'),Wc=300,Hc=260,Z=2;cv.width=Wc*Z;cv.height=Hc*Z;const c=cv.getContext('2d');c.setTransform(Z,0,0,Z,Wc/2*Z,(Hc-10)*Z);
+  let q=0;const rnd=()=>Math.abs(Math.sin(seed*12.9898+(q++)*78.233)*43758.5453)%1;
+  // trunk with a gentle lean, then three main limbs that keep splitting
+  c.strokeStyle='#3b2a26';c.lineCap='round';c.lineWidth=7;c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(3,-16,-2,-30);c.stroke();c.lineWidth=2;c.strokeStyle='rgba(0,0,0,.25)';c.beginPath();c.moveTo(-1,-2);c.quadraticCurveTo(2,-14,-1,-26);c.stroke();
+  const pts=[];const limbs=[[-2.2,34],[-1.57,38],[-0.95,34]];for(const [a0,l0] of limbs)growBranches(c,rnd,-2,-30,a0+(rnd()-0.5)*0.2,l0,4.2,lite?3:4,pts,'#3b2a26');
+  paintBlossom(c,rnd,pts,!lite);
+  TREE_CACHE[key]={cv,Wc,Hc,Z};return TREE_CACHE[key];}
 function drawBlossomTree(x,y,sc,seed,lite){
-  ctx.save();ctx.translate(x,y);ctx.scale(sc,sc);const sway=Math.sin(S.t*0.6+seed)*2,rnd1=k=>Math.abs(Math.sin(seed*12.9898+k*78.233)*43758.5453)%1;
-  ctx.strokeStyle='#3b2a26';ctx.lineCap='round';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(3,-18,-3,-36);ctx.stroke();
-  ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-2,-28);ctx.quadraticCurveTo(-18,-42,-32,-52);ctx.moveTo(-2,-30);ctx.quadraticCurveTo(14,-46,28,-56);ctx.moveTo(-3,-36);ctx.quadraticCurveTo(-1,-52,-4,-70);ctx.moveTo(-16,-40);ctx.quadraticCurveTo(-30,-44,-40,-40);ctx.moveTo(12,-42);ctx.quadraticCurveTo(26,-40,36,-46);ctx.stroke();ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-32,-52);ctx.lineTo(-42,-62);ctx.moveTo(28,-56);ctx.lineTo(36,-68);ctx.moveTo(-4,-70);ctx.lineTo(2,-82);ctx.stroke();ctx.lineCap='butt';
-  const n=lite?26:60,tones=['#e394b3','#f2aec6','#f9c4d6','#ffd9e5'];
-  for(let layer=0;layer<(lite?2:4);layer++){ctx.fillStyle=tones[layer+(lite?2:0)];for(let k=0;k<n;k++){const a=rnd1(k*4+layer)*6.283,rr=Math.pow(rnd1(k*4+layer+1),0.6),cx=Math.cos(a)*rr*40+sway*(0.5+layer*0.2),cy=-56+Math.sin(a)*rr*26-layer*2,er=5+rnd1(k*4+layer+2)*5;if(cy>-26&&Math.abs(cx)<10)continue;ctx.beginPath();ctx.ellipse(cx,cy,er*1.15,er*0.85,a,0,6.283);ctx.fill();}}
-  if(!lite){ctx.fillStyle='rgba(255,255,255,.7)';for(let k=0;k<30;k++){const a=rnd1(k*3+90)*6.283,rr=Math.pow(rnd1(k*3+91),0.6);ctx.beginPath();ctx.arc(Math.cos(a)*rr*38+sway,-58+Math.sin(a)*rr*24,1.1+rnd1(k*3+92)*1.2,0,6.283);ctx.fill();}
-    ctx.fillStyle='#e0457b';for(let k=0;k<16;k++){const a=rnd1(k*3+150)*6.283,rr=Math.pow(rnd1(k*3+151),0.6);ctx.beginPath();ctx.arc(Math.cos(a)*rr*36+sway,-58+Math.sin(a)*rr*22,0.6,0,6.283);ctx.fill();}}
-  ctx.restore();}
+  const sp=blossomSprite(seed,lite),sway=Math.sin(S.t*0.6+seed)*0.012;ctx.save();ctx.translate(x,y);ctx.rotate(sway);ctx.scale(sc,sc);ctx.drawImage(sp.cv,-sp.Wc/2,-(sp.Hc-10),sp.Wc,sp.Hc);ctx.restore();}
 function drawBamboo(x,y,n,h,seed){
   // a stand of bamboo: jointed green culms leaning a little, tufts of leaves up the stem
   for(let k=0;k<n;k++){const bx=x+k*9+((seed+k)%3)*3,bh=h*(0.75+((seed*7+k*13)%6)/10),lean=Math.sin(S.t*0.6+k+seed)*3+(k-n/2)*1.5,col=k%3?'#6fae5a':'#86bf6a';
@@ -2660,6 +2704,9 @@ function drawFuji(x,base,w,sc){
   ctx.bezierCurveTo(x-cw*0.85,cy-hgt*0.06,x-w*0.1,pk+hgt*0.1,x-top,pk);ctx.closePath();
   const sg=ctx.createLinearGradient(x-cw,0,x+cw,0);sg.addColorStop(0,'#ffffff');sg.addColorStop(0.6,'#f6f8ff');sg.addColorStop(1,'#d3dbef');ctx.fillStyle=sg;ctx.fill();
   ctx.strokeStyle='rgba(120,140,190,.22)';ctx.lineWidth=1;for(let k=-4;k<=4;k++){ctx.beginPath();ctx.moveTo(x+k*top*0.25,pk+hgt*0.04);ctx.quadraticCurveTo(x+k*cw*0.3,cy-hgt*0.1,x+k*cw*0.24,cy+hgt*0.03);ctx.stroke();}
+  // wisps of smoke drifting from the crater: three strands that stretch, curl and thin as they drift east
+  for(let st=0;st<3;st++){for(let k=0;k<22;k++){const ph=((S.t*(0.045+st*0.008)+k/22+st*0.33)%1+1)%1,wob=Math.sin(ph*6+k*0.5+st*2)*w*0.02+Math.sin(S.t*0.5+k+st)*w*0.005,px=x+top*0.1+ph*w*0.34+wob,py=pk-hgt*0.01-ph*hgt*0.6+Math.sin(ph*5+st*1.7)*hgt*0.04-st*hgt*0.02,rx=w*0.01+ph*w*0.05,ry=w*0.004+ph*w*0.014,ang=-0.5+Math.sin(ph*5+st*1.7)*0.5,al=0.55*Math.min(1,ph*8)*Math.pow(1-ph,1.6);
+    ctx.save();ctx.translate(px,py);ctx.rotate(ang);const sg=ctx.createRadialGradient(0,0,0,0,0,rx);sg.addColorStop(0,'rgba(190,198,215,'+al.toFixed(3)+')');sg.addColorStop(0.55,'rgba(205,212,228,'+(al*0.55).toFixed(3)+')');sg.addColorStop(1,'rgba(220,226,240,0)');ctx.fillStyle=sg;ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,0,6.283);ctx.fill();ctx.restore();}}
   const hz=ctx.createLinearGradient(0,base-hgt*0.5,0,base);hz.addColorStop(0,'rgba(215,228,245,0)');hz.addColorStop(1,'rgba(215,228,245,.85)');ctx.fillStyle=hz;ctx.fillRect(x-w/2,base-hgt*0.5,w,hgt*0.5);}
 function drawTown(top,bot){
   const par=0.03,span=W*2.2;ctx.save();ctx.beginPath();ctx.rect(0,top-6,W,bot-top+6);ctx.clip();
@@ -2798,6 +2845,9 @@ function drawSakuraGround(){
       ctx.fillStyle='#3a2a2a';ctx.beginPath();ctx.moveTo(tx-82,y0-66);ctx.quadraticCurveTo(tx,y0-92,tx+82,y0-66);ctx.lineTo(tx+70,y0-62);ctx.quadraticCurveTo(tx,y0-84,tx-70,y0-62);ctx.closePath();ctx.fill();ctx.fillStyle='#c9a24a';ctx.fillRect(tx-6,y0-60,12,16);drawChochin(tx-70,y0-40,6,false,false);drawChochin(tx+70,y0-40,6,false,false);
       drawBamboo(tx+120,y0+2,14,120,1);drawBamboo(tx+250,y0+2,8,95,2);
       ctx.fillStyle='#e9e2d2';ctx.fillRect(tx-260,y0-6,150,10);ctx.strokeStyle='rgba(120,110,100,.5)';ctx.lineWidth=1;for(let k=0;k<6;k++){ctx.beginPath();ctx.moveTo(tx-256,y0-5+k*1.6);ctx.lineTo(tx-114,y0-5+k*1.6);ctx.stroke();}ctx.fillStyle='#6b6b78';ctx.beginPath();ctx.ellipse(tx-210,y0-8,14,8,0,0,6.283);ctx.fill();ctx.beginPath();ctx.ellipse(tx-160,y0-6,8,5,0,0,6.283);ctx.fill();ctx.strokeStyle='rgba(120,110,100,.6)';for(const [cx,cy,rr] of [[tx-210,y0-3,22],[tx-210,y0-3,28],[tx-160,y0-2,14]]){ctx.beginPath();ctx.ellipse(cx,cy,rr,rr*0.35,0,0,6.283);ctx.stroke();}}
+    // Suki's car: parked by the tea house most of the time, then a drift down the terrace and back
+    {const cyc=((S.t*0.03+r)%1+1)%1,px=x+2160;if(cyc<0.6)drawSukiCar(px,y0+2,1,Math.sin(S.t*2)*0.04,0,0);
+      else{const u=(cyc-0.6)/0.4;if(u<0.3){const e=u/0.3,ee=e*e*(3-2*e);drawSukiCar(px+ee*560,y0+2,1,Math.sin(e*Math.PI)*0.8,1,0);}else if(u<0.7){const e=(u-0.3)/0.4,an=e*6.283*3,dd=Math.cos(an)>=0?1:-1;drawSukiCar(px+560+Math.sin(an)*34,y0+2+Math.cos(an)*3,dd,Math.sin(an*2)*0.5,1,0,true);}else{const e=(u-0.7)/0.3,ee=e*e*(3-2*e);drawSukiCar(px+560-ee*560,y0+2,-1,Math.sin(e*Math.PI)*0.8,1,0);}}}
     // monks on the path, a woman with a parasol, a cat on the wall, a temple bell
     for(let k=0;k<3;k++){const mx=x+500+((S.t*16+k*60+r*300)%1900);drawMonk(mx,y0+3,k,1);}
     {const wx=x+1200+Math.sin(S.t*0.25+r)*120,dir=Math.cos(S.t*0.25+r)>0?1:-1;drawPeasant(wx,y0+3,'#e0457b',2,dir);ctx.fillStyle='#ff6b8a';ctx.beginPath();ctx.moveTo(wx-16,y0-40);ctx.quadraticCurveTo(wx,y0-56,wx+16,y0-40);ctx.closePath();ctx.fill();ctx.strokeStyle='#5a3a1a';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(wx,y0-44);ctx.lineTo(wx+dir*3,y0-18);ctx.stroke();ctx.fillStyle='#fff';for(let q=0;q<5;q++){const a=q/5*6.283;ctx.beginPath();ctx.arc(wx+Math.cos(a)*2,y0-46+Math.sin(a)*2,1,0,6.283);ctx.fill();}}
@@ -2809,17 +2859,16 @@ function drawSakuraGround(){
 function drawSakuraPetals(){
   // lantern glow on the hooks, three layers of drifting petals, and a soft rose vignette
   ctx.save();ctx.globalCompositeOperation='lighter';for(const a of S.anchors){const x=a.x-S.camX,y=a.y-S.camY;if(x<-80||x>W+80||y<-80||y>H+80)continue;const g=ctx.createRadialGradient(x,y,0,x,y,60);g.addColorStop(0,'rgba(255,170,110,.18)');g.addColorStop(1,'rgba(255,140,90,0)');ctx.fillStyle=g;ctx.fillRect(x-60,y-60,120,120);}ctx.restore();
-  for(const [n,sp,sz,al,par,seed] of [[70,14,2.2,0.55,0.15,131],[45,22,3.2,0.8,0.35,97],[18,34,4.5,0.95,0.7,211]]){for(let i=0;i<n;i++){const x=((i*seed+Math.sin(S.t*0.6+i)*50+S.t*sp*1.6-S.camX*par)%(W+80)+(W+80))%(W+80)-40,y=((i*53+S.t*(sp+(i%4)*5))%(H+40))-20;ctx.save();ctx.translate(x,y);ctx.rotate(S.t*2+i);ctx.fillStyle=i%3===0?'rgba(255,214,226,'+al+')':'rgba(255,170,196,'+al+')';ctx.beginPath();ctx.ellipse(0,0,sz,sz*0.6,0,0,6.283);ctx.fill();ctx.restore();}}
-  // blossom boughs framing the top corners, heavy with flowers, swaying a little
+  for(const [n,sp,sz,al,par,seed] of [[120,14,2.2,0.55,0.15,131],[80,22,3.2,0.8,0.35,97],[34,34,4.5,0.95,0.7,211]]){for(let i=0;i<n;i++){const x=((i*seed+Math.sin(S.t*0.6+i)*50+S.t*sp*1.6-S.camX*par)%(W+80)+(W+80))%(W+80)-40,y=((i*53+S.t*(sp+(i%4)*5))%(H+40))-20;ctx.save();ctx.translate(x,y);ctx.rotate(S.t*2+i);ctx.fillStyle=i%3===0?'rgba(255,214,226,'+al+')':'rgba(255,170,196,'+al+')';ctx.beginPath();ctx.ellipse(0,0,sz,sz*0.6,0,0,6.283);ctx.fill();ctx.restore();}}
+  // blossom boughs framing the top corners, rendered once each, swaying a little
   const rr1=k=>Math.abs(Math.sin(k*12.9898)*43758.5453)%1;
-  for(const [side,yy,len] of [[-1,H*0.0,300],[1,H*0.04,340],[-1,H*0.28,220],[1,H*0.34,180]]){ctx.save();const sw=Math.sin(S.t*0.5+yy)*3,ox=side<0?-30:W+30;ctx.translate(ox,yy+sw);ctx.scale(side<0?1:-1,1);
-    ctx.strokeStyle='#2e211e';ctx.lineCap='round';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(len*0.45,len*0.16,len,len*0.22);ctx.stroke();
-    ctx.lineWidth=2.6;ctx.beginPath();for(let k=0;k<6;k++){const u=0.2+k*0.14,bx=u*len,by=len*0.22*u*u/1+u*len*0.08,dir=k%2?-1:1;ctx.moveTo(bx,by);ctx.quadraticCurveTo(bx+30,by+dir*26,bx+60,by+dir*34);}ctx.stroke();ctx.lineCap='butt';
-    // a mass of blossom along the bough: hundreds of small petals in four tones, darkest first
-    let q=yy*0.01+len;const tones=['#e394b3','#f2aec6','#f9c4d6','#ffdbe7'];
-    for(let layer=0;layer<4;layer++){ctx.fillStyle=tones[layer];for(let k=0;k<110;k++){const u=0.08+rr1(q++)*0.9,bx=u*len,by=u*len*0.22+u*u*len*0.06,spread=26+u*22,a=rr1(q++)*6.283,rd=Math.pow(rr1(q++),0.7)*spread,cx=bx+Math.cos(a)*rd*1.3,cy=by+Math.sin(a)*rd-layer*1.5,er=3.5+rr1(q++)*4;ctx.beginPath();ctx.ellipse(cx,cy,er*1.2,er*0.8,a,0,6.283);ctx.fill();}}
-    ctx.fillStyle='rgba(255,255,255,.75)';for(let k=0;k<70;k++){const u=0.1+rr1(q++)*0.88,bx=u*len,by=u*len*0.22+u*u*len*0.06,a=rr1(q++)*6.283,rd=Math.pow(rr1(q++),0.7)*(24+u*20);ctx.beginPath();ctx.arc(bx+Math.cos(a)*rd*1.3,by+Math.sin(a)*rd,1+rr1(q++)*1.2,0,6.283);ctx.fill();}
-    ctx.restore();}
+  const boughs=[[-1,H*0.0,300],[1,H*0.04,340],[-1,H*0.28,220],[1,H*0.34,180]];
+  for(let bi=0;bi<boughs.length;bi++){const [side,yy,len]=boughs[bi];const key='B4'+bi+'_'+len;
+    if(!TREE_CACHE[key]){const Z=2,Wc=len+160,Hc=len*0.9+120,cv=document.createElement('canvas');cv.width=Wc*Z;cv.height=Hc*Z;const c=cv.getContext('2d');c.setTransform(Z,0,0,Z,10*Z,(Hc*0.45)*Z);let q=bi*977+len;const rnd=()=>rr1(q++);
+      const pts=[];growBranches(c,rnd,0,0,0.22,len*0.3,7,4,pts,'#2e211e');growBranches(c,rnd,len*0.08,len*0.02,-0.3,len*0.2,4.5,3,pts,'#2e211e');growBranches(c,rnd,len*0.16,len*0.05,0.75,len*0.18,4,3,pts,'#2e211e');
+      paintBlossom(c,rnd,pts,true);
+      TREE_CACHE[key]={cv,Wc,Hc,Z};}
+    const sp=TREE_CACHE[key],sw=Math.sin(S.t*0.5+yy)*3,ox=side<0?-30:W+30;ctx.save();ctx.translate(ox,yy+sw);ctx.scale(side<0?1:-1,1);ctx.rotate(Math.sin(S.t*0.4+bi)*0.006);ctx.drawImage(sp.cv,-10,-sp.Hc*0.45,sp.Wc,sp.Hc);ctx.restore();}
   const vg=ctx.createRadialGradient(W/2,H*0.55,H*0.45,W/2,H*0.55,H*0.98);vg.addColorStop(0,'rgba(255,255,255,0)');vg.addColorStop(1,'rgba(60,80,130,.16)');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
 }
 // ==== Christmas Village: a deep winter night, lamplight, snow that never stops ====
