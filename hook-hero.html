@@ -747,7 +747,7 @@ function musicRestart(){if(M.playing){M.step=0;M.loop=0;M.next=AC.currentTime+0.
 let started=false;
 // Maps with their own song: decoded, silence-trimmed and played as crossfading segments so the loop never gaps.
 const FADE=1.6;
-const SONGS={aqua:{file:'aqua-theme.mp3',vol:0.55,el:aquaAudio},castle:{file:'kingdom-theme.mp3',vol:0.5,el:$('kingdomAudio')},xmas:{file:'xmas-theme.mp3',vol:0.11,el:$('xmasAudio'),lp:900},sakura:{file:'sakura-theme.mp4',vol:0.09,el:$('sakuraAudio'),lp:1000},gothic:{file:'gothic-theme.mp4',vol:0.16,el:$('gothicAudio'),lp:2200}};
+const SONGS={aqua:{file:'aqua-theme.mp3',vol:0.55,el:aquaAudio},castle:{file:'kingdom-theme.mp3',vol:0.5,el:$('kingdomAudio')},xmas:{file:'xmas-theme.mp3',vol:0.11,el:$('xmasAudio'),lp:900},sakura:{file:'sakura-theme.mp4',vol:0.14,el:$('sakuraAudio'),lp:1800},gothic:{file:'gothic-theme.mp4',vol:0.16,el:$('gothicAudio'),lp:2200}};
 for(const k in SONGS){const sg=SONGS[k];sg.buf=null;sg.loading=false;sg.gain=null;sg.timer=null;sg.next=0;sg.a=0;sg.b=0;sg.srcs=[];sg.ok=true;sg.el.addEventListener('error',()=>{sg.ok=false;});}
 function loadSong(k){
   const sg=SONGS[k];if(!sg||sg.buf!==null||sg.loading)return;sg.loading=true;
