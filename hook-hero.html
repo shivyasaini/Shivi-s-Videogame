@@ -49,6 +49,13 @@ h1 span{display:block;color:var(--gold)}
 .big{font-family:var(--display);font-size:clamp(24px,7vw,34px);margin:0 0 4px;line-height:1.05}
 #win .big{color:var(--mint)}#dead .big{color:var(--coral)}
 .earn{display:inline-flex;align-items:center;gap:8px;margin-top:10px;font-weight:700;color:var(--gold);font-size:15px}
+.padfocus{outline:3px solid var(--gold)!important;outline-offset:2px;box-shadow:0 0 18px var(--gold)!important}
+#padhint{position:absolute;left:50%;top:12px;transform:translateX(-50%);padding:6px 14px;border-radius:999px;background:rgba(10,9,32,.72);border:1px solid var(--line);color:var(--fg);font:600 12px var(--body);letter-spacing:.06em;white-space:nowrap;pointer-events:none}
+#padhint b{color:var(--gold);font-weight:700}
+/* TV mode: everything scales up for a big screen across the room */
+body.tv .bar,body.tv #ctl,body.tv .overlay>.panel,body.tv #flash,body.tv #padhint,body.tv #caption{zoom:var(--tvz,1)}
+body.tv .bar{padding:3vh 3vw}body.tv #ctl{left:3vw;right:3vw;bottom:3vh}
+body.tv.idle #wrap{cursor:none}
 #ctl{position:absolute;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;pointer-events:auto;flex-wrap:wrap}
 #ctl button,.btn{background:transparent;border:1px solid var(--line);
   color:var(--muted);font:600 11px/1 var(--body);letter-spacing:.16em;text-transform:uppercase;padding:9px 11px;border-radius:4px;cursor:pointer}
@@ -252,6 +259,7 @@ body[data-restored="1"] #skinsbtn{background:#ff2d95;border-color:#ff2d95;color:
       <div class="stat right"><span class="lbl">Best</span><span class="val" id="best">1</span></div>
     </div>
     <div id="flash"></div>
+    <div id="padhint" hidden><b>&#10005;</b> Grapple &middot; <b>&#9651;</b> Skins &middot; <b>&#9675;</b> Back &middot; <b>L1 R1</b> Map &middot; <b>&#9633;</b> Super &middot; <b>OPTIONS</b> Menu &middot; <b>CREATE</b> TV</div>
     <div class="overlay" id="title">
       <div class="panel">
         <p class="eyebrow">A swing-and-fly game</p>
@@ -263,7 +271,7 @@ body[data-restored="1"] #skinsbtn{background:#ff2d95;border-color:#ff2d95;color:
           <span class="k">Coins</span><span>Grab them mid-air and earn more for each level. Spend them on skins.</span>
           <span class="k c">Red bumpers</span><span>Show up from level 4. They bounce you with a speed boost.</span>
         </div>
-        <p class="hint">Hold the screen, mouse, or Space.</p>
+        <p class="hint">Hold the screen, mouse, Space, or &#10005; on a PS5 controller.</p>
         <p class="cta">HOLD TO START</p>
         <div class="titlebtns">
           <button class="shopbtn" type="button" data-shop><span class="coin"></span>Skin shop</button>
@@ -373,6 +381,7 @@ body[data-restored="1"] #skinsbtn{background:#ff2d95;border-color:#ff2d95;color:
       <button id="mapbtn" type="button" data-map-toggle>Map: Space</button>
       <button id="roomctl" type="button" hidden>Room</button>
       <button id="menubtn" type="button">Menu</button>
+      <button id="tvbtn" type="button" aria-pressed="false" title="Full screen for a TV (F)">TV</button>
       <button id="skinsbtn" type="button"><span class="coin"></span>Skins</button>
       <button id="turbobtn" type="button" aria-pressed="false">&#9889; Super: Off</button>
     </div>
@@ -507,11 +516,17 @@ const mapFamily=()=>S.map==='apoc'||S.map==='station'?'space':S.map==='zombie'?'
 // the hidden worlds keep their own level counters
 const curLevel=()=>S.map==='clock'?S.clockLevel:S.map==='garden'?S.gardenLevel:S.map==='castle'?S.castleLevel:S.map==='station'?S.stationLevel:S.map==='xmas'?S.xmasLevel:S.map==='sakura'?S.sakuraLevel:S.map==='gothic'?S.gothicLevel:S.map==='apoc'?S.apocLevel:S.level;
 
+// TV mode: full screen, the world zoomed so the hero stays a sensible size on a big display, the HUD scaled to match
+const TV={on:false,z:1,full:false,wantFull:false,lock:null};
 function resize(){
   DPR=Math.min(window.devicePixelRatio||1,2);
-  W=wrap.clientWidth;H=wrap.clientHeight;
-  canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);
-  ctx.setTransform(DPR,0,0,DPR,0,0);
+  const cw=wrap.clientWidth,ch=wrap.clientHeight;
+  TV.z=TV.on?Math.max(1,ch/640):1;
+  const px=TV.on?Math.max(1,Math.min(DPR,2560/Math.max(1,cw))):DPR; // cap the pixel count on 4K panels
+  W=cw/TV.z;H=ch/TV.z;
+  canvas.width=Math.round(cw*px);canvas.height=Math.round(ch*px);
+  ctx.setTransform(px*TV.z,0,0,px*TV.z,0,0);
+  {const st=document.documentElement&&document.documentElement.style;if(st&&st.setProperty)st.setProperty('--tvz',Math.min(2.4,TV.z).toFixed(2));}
   stars=[];for(let i=0;i<160;i++)stars.push({x:Math.random(),y:Math.random(),par:0.1+Math.random()*0.45,s:Math.random()<0.15?2:1,ph:Math.random()*6.28});
   // a few fish and jellyfish drifting in the background of the aqua map
   const FISHCOL=['#ff9f43','#feca57','#48dbfb','#ff6b81','#1dd1a1'];
@@ -862,6 +877,7 @@ function findNearest(){
 function tryGrab(){
   if(P.hook||S.suck)return;
   const a=findNearest();if(!a)return;
+  padRumble(35,0.25,0);
   P.hook=a;P.len=Math.min(MAXLEN*(skin().reach||1)*(S.pet==='fox'?1.15:1)*(skin().power==='magnet'?1.25:1),Math.hypot(a.x-P.x,a.y-P.y));S.grabs++;S.hopUsed=false;S.lastHook=a;
   if((skin().accs||[]).indexOf('web_shooters')>=0){burst(a.x,a.y,'#ffffff',10,140,0.35);beep(2200,0.06,'square',0.04,500);beep(900,0.04,'triangle',0.03,300);return;}
   burst(a.x,a.y,'#ffd166',8,120,0.4);
@@ -871,6 +887,7 @@ function release(){if(!P.hook)return;P.hook=null;beep(380,0.1,'triangle',0.04,22
   if(S.pet==='bunny'&&!S.hopUsed&&S.state==='play'){S.hopUsed=true;P.vy-=260;burst(P.x,P.y+10,'#f3f0ff',10,110,0.35);beep(900,0.06,'sine',0.04,1300);}}
 
 function win(){
+  padRumble(200,0.4,0.6);
   S.state='win';S.endAt=S.t;P.hook=null;P.landed=true;P.vx=0;P.vy=0;P.y=S.finish.y-26;P.x=S.finish.x+S.finish.w*0.5;
   S.shake=4;
   if(S.map==='zombie'){startRifle();return;}
@@ -904,6 +921,7 @@ function rescue(){
   S.suck=false;S.shake=5;if(S.horde){S.horde.gap=3.0;}
 }
 function die(){
+  padRumble(260,0.9,1);
   if(skin().immortal){rescue();return;}
   if(skin().power==='phoenix'&&!S.phoenixUsed&&S.lastHook&&S.state==='play'){S.phoenixUsed=true;const h=S.lastHook;P.x=h.x;P.y=h.y+60;P.vx=0;P.vy=0;P.hook=h;P.len=60;S.hold=true;S.suck=false;S.shake=8;
     for(let i=S.bumpers.length-1;i>=0;i--){const b=S.bumpers[i];if(Math.hypot(b.x-P.x,b.y-P.y)<220){S.bumpers.splice(i,1);burst(b.x,b.y,'#ff8a1f',20,200,0.6);}}
@@ -1219,7 +1237,7 @@ function update(dt){
     if(d<b.r+10){const nx=dx/(d||1),ny=dy/(d||1);P.x=b.x+nx*(b.r+10);P.y=b.y+ny*(b.r+10);
       const vn=P.vx*nx+P.vy*ny;if(vn<0){P.vx-=2*vn*nx;P.vy-=2*vn*ny;}
       const sp=Math.hypot(P.vx,P.vy),want=Math.max(sp*1.1,720);P.vx*=want/(sp||1);P.vy*=want/(sp||1);
-      P.hook=null;S.shake=6;b.hit=S.t;burst(b.x+nx*b.r,b.y+ny*b.r,'#ff6b6b',14,160,0.5);flash('BOING','coral');beep(240,0.12,'square',0.06,480);}
+      P.hook=null;S.shake=6;b.hit=S.t;padRumble(140,0.6,0.9);burst(b.x+nx*b.r,b.y+ny*b.r,'#ff6b6b',14,160,0.5);flash('BOING','coral');beep(240,0.12,'square',0.06,480);}
   }
   for(const c of S.coinsArr){
     if(!c.got&&(S.pet==='dog'||skin().power==='magnet')){const dd=Math.hypot(P.x-c.x,P.y-c.y),rr=skin().power==='magnet'?280:160;if(dd<rr&&dd>20){c.x+=(P.x-c.x)*Math.min(1,dt*6);c.y+=(P.y-c.y)*Math.min(1,dt*6);}}
@@ -3885,7 +3903,7 @@ function draw(){
 // ---- Loop ----
 let last=0;
 function frame(ts){
-  sendPresence();roomTick();
+  padTick();sendPresence();roomTick();
   if(!last)last=ts;
   let dt=(ts-last)/1000;last=ts;if(dt>0.04)dt=0.04;
   const chrono=skin().power==='chrono'&&S.state==='play'&&!P.hook&&P.vy>260&&P.y>S.deathY-240&&S.chronoLeft>0;
@@ -3907,6 +3925,57 @@ function down(){
   S.hold=true;tryGrab();
 }
 function up(){S.hold=false;release();}
+function mapOrder(){return ['space','aqua'].concat(S.apocUnlocked?['apoc']:[]).concat(S.clockUnlocked?['clock']:[]).concat(S.gardenUnlocked?['garden']:[]).concat(S.zombieUnlocked&&!S.zombieDone?['zombie']:[]).concat(S.castleUnlocked?['castle']:[]).concat(S.stationUnlocked?['station']:[]).concat(S.xmasUnlocked?['xmas']:[]).concat(S.sakuraUnlocked?['sakura']:[]).concat(S.gothicUnlocked?['gothic']:[]);}
+function cycleMap(d){const order=mapOrder(),n=order.length;setMap(order[((order.indexOf(S.map)+d)%n+n)%n]);}
+// ---- TV mode ----
+const tvBtn=$('tvbtn');
+function tvFull(){try{const el=document.documentElement,fn=el.requestFullscreen||el.webkitRequestFullscreen;if(!fn)return;const pr=fn.call(el);if(pr&&pr.catch)pr.catch(()=>{TV.wantFull=true;});}catch(e){TV.wantFull=true;}}
+function tvSet(on){TV.on=on;document.body.classList.toggle('tv',on);tvBtn.setAttribute('aria-pressed',String(on));
+  if(on){tvFull();try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(l=>{TV.lock=l;}).catch(()=>{});}catch(e){}flash('TV MODE','mint');}
+  else{TV.wantFull=false;try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen();}catch(e){}try{if(TV.lock)TV.lock.release();}catch(e){}TV.lock=null;}
+  resize();}
+tvBtn.addEventListener('pointerdown',e=>e.stopPropagation());tvBtn.addEventListener('click',e=>{e.stopPropagation();tvSet(!TV.on);});
+document.addEventListener('fullscreenchange',()=>{const f=!!document.fullscreenElement;if(!f&&TV.full){TV.full=false;if(TV.on)tvSet(false);}else TV.full=f;resize();});
+for(const ev of ['pointerdown','keydown'])window.addEventListener(ev,()=>{if(TV.on&&TV.wantFull){TV.wantFull=false;tvFull();}},true);
+{let idleT=0;window.addEventListener('mousemove',()=>{document.body.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>document.body.classList.add('idle'),2500);});}
+// ---- PS5 controller (any standard gamepad): X grapples, the rest drive the menus ----
+// buttons: 0 X · 1 Circle · 2 Square · 3 Triangle · 4 L1 · 5 R1 · 7 R2 · 8 Create · 9 Options · 12-15 D-pad
+const PAD={on:false,prev:[],held:false,focus:null,navAt:0,navDir:''},padHint=$('padhint');
+function padGet(){try{const l=navigator.getGamepads?navigator.getGamepads():[];for(const g of l)if(g&&g.connected!==false&&g.buttons&&g.buttons.length>=10)return g;}catch(e){}return null;}
+function padRumble(ms,weak,strong){try{const g=padGet();if(g&&g.vibrationActuator&&g.vibrationActuator.playEffect)g.vibrationActuator.playEffect('dual-rumble',{duration:ms,weakMagnitude:weak,strongMagnitude:strong}).catch(()=>{});}catch(e){}}
+function padFocus(e){if(PAD.focus&&PAD.focus.classList)PAD.focus.classList.remove('padfocus');PAD.focus=e||null;if(e){e.classList.add('padfocus');try{e.focus({preventScroll:true});e.scrollIntoView({block:'nearest'});}catch(_){}}}
+function padNav(dx,dy){
+  const root=roomOpenFlag?roomEl:shopEl,els=Array.from(root.querySelectorAll('button,input')).filter(e=>e.offsetParent!==null&&!e.disabled);if(!els.length)return;
+  const cur=PAD.focus&&els.indexOf(PAD.focus)>=0?PAD.focus:null;
+  if(!cur){padFocus(els.find(e=>e.classList.contains('card')&&e.classList.contains('on'))||els.find(e=>e.classList.contains('card'))||els[0]);return;}
+  const r=cur.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let best=null,bs=1e9;
+  for(const e of els){if(e===cur)continue;const q=e.getBoundingClientRect(),ex=q.left+q.width/2-cx,ey=q.top+q.height/2-cy,along=ex*dx+ey*dy,across=Math.abs(ex*dy)+Math.abs(ey*dx);if(along<8)continue;const sc=along+across*2.5;if(sc<bs){bs=sc;best=e;}}
+  if(best)padFocus(best);}
+function padTick(){
+  const g=padGet();
+  if(!g){if(PAD.on){PAD.on=false;PAD.prev=[];if(PAD.held){PAD.held=false;up();}padHint.hidden=true;padFocus(null);}return;}
+  if(!PAD.on){PAD.on=true;flash('CONTROLLER CONNECTED','mint');}
+  const now=[];for(let i=0;i<17;i++){const b=g.buttons[i];now[i]=!!b&&(b.pressed||b.value>0.5);}
+  const ax=g.axes||[],lx=ax[0]||0,ly=ax[1]||0,hit=i=>now[i]&&!PAD.prev[i];
+  const dir=(now[14]||lx<-0.6)?'l':(now[15]||lx>0.6)?'r':(now[12]||ly<-0.6)?'u':(now[13]||ly>0.6)?'d':'';
+  const menu=S.shop||roomOpenFlag,grab=now[0]||now[7],grabWas=PAD.prev[0]||PAD.prev[7];
+  padHint.hidden=!(S.state==='title'||S.state==='ready'||menu);
+  if(menu){
+    if(PAD.held){PAD.held=false;up();}
+    const t=performance.now();if(dir&&(dir!==PAD.navDir||t>PAD.navAt)){PAD.navAt=t+(dir!==PAD.navDir?380:150);padNav(dir==='l'?-1:dir==='r'?1:0,dir==='u'?-1:dir==='d'?1:0);}PAD.navDir=dir;
+    if(hit(0)){if(PAD.focus&&PAD.focus.click)PAD.focus.click();else padNav(0,0);}
+    if(hit(1)||hit(3)||hit(9)){padFocus(null);if(roomOpenFlag)closeRoom();else closeShop();}
+    if(S.shop&&(hit(4)||hit(5))){const tabs=['skins','pets','secrets'],cur=Array.from(document.querySelectorAll('.tab')).find(b=>b.classList.contains('on')),i=Math.max(0,tabs.indexOf(cur&&cur.dataset?cur.dataset.tab:'skins'));showShopTab(tabs[(i+(hit(5)?1:2))%3]);padFocus(null);padNav(0,0);}
+  }else{
+    if(grab&&!grabWas){PAD.held=true;down();}
+    if(!grab&&grabWas&&PAD.held){PAD.held=false;up();}
+    if(hit(3)){musicStart();openShop();padNav(0,0);}
+    if(hit(9))goMenu();
+    if(hit(4))cycleMap(-1);if(hit(5))cycleMap(1);
+    if(hit(2)&&S.turboUnlocked)setTurbo(!S.turbo);
+    if(hit(8))tvSet(!TV.on);
+  }
+  PAD.prev=now;}
 wrap.addEventListener('pointerdown',e=>{if(ctl.contains(e.target)||shopEl.contains(e.target)||roomEl.contains(e.target))return;e.preventDefault();down();});
 roomEl.addEventListener('pointerdown',e=>e.stopPropagation());
 window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
@@ -3914,6 +3983,7 @@ window.addEventListener('blur',up);
 window.addEventListener('keydown',e=>{
   if(roomOpenFlag){if(e.code==='Escape')closeRoom();return;}
   if(S.shop){if(e.code==='Escape')closeShop();return;}
+  if(e.code==='KeyF'&&!e.repeat&&!e.metaKey&&!e.ctrlKey){tvSet(!TV.on);return;}
   if(e.code==='Space'||e.code==='ArrowUp'||e.code==='Enter'||e.code==='KeyW'){e.preventDefault();if(!e.repeat)down();}
 });
 window.addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='ArrowUp'||e.code==='Enter'||e.code==='KeyW')up();});
@@ -3924,11 +3994,12 @@ closeBtn.addEventListener('click',closeShop);
 for(const b of document.querySelectorAll('[data-shop]')){b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',e=>{e.stopPropagation();musicStart();openShop();});}
 for(const b of document.querySelectorAll('.tab')){b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',e=>{e.stopPropagation();showShopTab(b.dataset.tab);beep(520,0.05,'square',0.03);});}
 showShopTab(loadS('hook-hero-shoptab','skins'));
-for(const b of document.querySelectorAll('[data-map-toggle]')){b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',e=>{e.stopPropagation();musicStart();const order=['space','aqua'].concat(S.apocUnlocked?['apoc']:[]).concat(S.clockUnlocked?['clock']:[]).concat(S.gardenUnlocked?['garden']:[]).concat(S.zombieUnlocked&&!S.zombieDone?['zombie']:[]).concat(S.castleUnlocked?['castle']:[]).concat(S.stationUnlocked?['station']:[]).concat(S.xmasUnlocked?['xmas']:[]).concat(S.sakuraUnlocked?['sakura']:[]).concat(S.gothicUnlocked?['gothic']:[]);setMap(order[(order.indexOf(S.map)+1)%order.length]);});}
+for(const b of document.querySelectorAll('[data-map-toggle]')){b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',e=>{e.stopPropagation();musicStart();cycleMap(1);});}
 cheatForm.addEventListener('submit',e=>{e.preventDefault();enterCode(codeIn.value);});
 ctl.addEventListener('pointerdown',e=>e.stopPropagation());
 shopEl.addEventListener('pointerdown',e=>e.stopPropagation());
 window.addEventListener('resize',resize);
+if(/[?&]tv=1/.test((typeof location!=='undefined'&&location.search)||'')){TV.wantFull=true;tvSet(true);}
 
 function start(data){
   resize();
