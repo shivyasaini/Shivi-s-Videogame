@@ -1,1 +1,16 @@
 tests/check.js
+
+# raw model downloads and intermediate exports (the game ships the packed copies in assets/dh)
+assets/props-src/
+assets/weapons-src/
+assets/zombies-src/
+assets/props-gltf/
+assets/weapons-gltf/
+assets/zombies-gltf/
+# built Mac apps and zips (too large for GitHub)
+dark-fantasy-game-mac/
+.DS_Store
+# private: the co-op server's signing secret and unlock codes
+dead-hours-coop/secret_codes.json
+# Godot's import cache (regenerated when the project opens)
+dark-fantasy-game/.godot/
