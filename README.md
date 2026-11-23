@@ -34,8 +34,24 @@ Click **ENTER THE HOUSE**, and the game grabs your mouse.
 | `P` / `Esc` | Pause |
 | `−` / `+` | Volume down / up |
 | `G` | Graphics quality (HIGH / MEDIUM / LOW — auto-drops if the game lags) |
+| `B` | Fullscreen (for playing on a TV) |
 | Hold a SKIP button 5s | Jump straight to Chapter Two, Three or Four (title screen has all three; the pause menu skips one chapter ahead) |
 | `M` | Mute |
+
+## Play on a TV with a PS5 controller 🎮
+
+Both games support a **DualSense (PS5) controller** and big-screen TVs.
+
+- Plug the controller into the computer (USB) or pair it over Bluetooth, open the
+  game in a browser, and press **✕** to start.
+- **Left stick** move · **right stick** look · **✕** interact / hide · **□** flashlight ·
+  **○** crouch · **△** first aid · **L1** map · **R1** throw holy water / swing ·
+  **R2 / L2** sprint · **D-pad up** Mara's distract · **Options** pause ·
+  **touchpad** fullscreen.
+- Press **B** on the keyboard or the **FULLSCREEN** button on the title screen to
+  fill the TV; the HUD text scales up automatically on large displays.
+- Easiest couch setup: connect the computer to the TV (HDMI), or open the hosted
+  link in a browser on a smart TV / console browser.
 
 ## The goal
 

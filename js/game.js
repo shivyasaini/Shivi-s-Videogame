@@ -1778,9 +1778,13 @@ function playerUpdate(dt) {
   if (keys.KeyS || keys.ArrowDown) iz -= 1;
   if (keys.KeyD) ix += 1;
   if (keys.KeyA) ix -= 1;
-  const mag = Math.hypot(ix, iz) || 1; ix /= mag; iz /= mag;
+  // analog stick (gamepad) adds in; cap total magnitude at 1 so it stays analog
+  if (pad.has) { ix += pad.mx; iz += pad.mz; }
+  const mag = Math.hypot(ix, iz);
+  if (mag > 1) { ix /= mag; iz /= mag; }
   if (phoneHandT >= 0) { ix = 0; iz = 0; } // hold still — you're answering the phone
-  const wantSprint = (keys.ShiftLeft || keys.ShiftRight) && (ix !== 0 || iz !== 0) && player.stamina > 1 && !player.crouch;
+  const moving2d = ix !== 0 || iz !== 0;
+  const wantSprint = ((keys.ShiftLeft || keys.ShiftRight) || pad.sprint) && moving2d && player.stamina > 1 && !player.crouch;
   const speed = player.crouch ? 1.8 : wantSprint ? 6.2 : 3.6;
   if (wantSprint) { player.stamina = Math.max(0, player.stamina - 13 * dt); player.sinceSprint = 0; }
   else { player.sinceSprint += dt; if (player.sinceSprint > 0.7) player.stamina = Math.min(100, player.stamina + 13 * dt); }
@@ -5661,6 +5665,42 @@ function applyVolume() {
   if (AU.ok) AU.master.gain.value = muted ? 0 : volume;
   toast(muted ? 'Sound muted (M to unmute)' : 'Volume ' + Math.round(volume * 100) + '%');
 }
+/* ---- shared action handlers (keyboard + gamepad call the same ones) ---- */
+function actInteract() {
+  if (state !== 'play') return;
+  if (player.hidden) { exitHide(); return; }
+  const c = currentInteract;
+  if (!c) return;
+  if (c.type === 'item') c.it.action();
+  else if (c.type === 'door') useDoor(c.d);
+  else if (c.type === 'front') useFront();
+  else if (c.type === 'hide') enterHide(c.h);
+}
+function actFlashlight() {
+  player.flash = !player.flash;
+  if (!player.hidden) flashlight.intensity = player.flash ? 2.6 : 0;
+  if (handLensMat) handLensMat.color.setHex(player.flash ? 0xfff2d8 : 0x2a2a2a);
+  AU.tone(1200, 0.05, 'square', 0.08);
+}
+function actCrouch() { player.crouch = !player.crouch; }
+function actHeal() {
+  if (INV.medkits > 0 && player.health < 99) {
+    INV.medkits--; player.health = Math.min(100, player.health + 75);
+    AU.heal(); toast('You patch yourself up.'); updateHud();
+  }
+}
+function actPrimary() { if (chapter === 5) throwHoly(); else doGaffSwing(); }
+function actPause() {
+  if (state === 'play') { state = 'pause'; showOverlay('pauseOv'); refreshPauseSkip(); if (document.exitPointerLock) document.exitPointerLock(); }
+  else if (state === 'pause') { hideOverlays(); state = 'play'; lockPointer(); }
+}
+function toggleFullscreen() {
+  try {
+    const el = document.documentElement;
+    if (!document.fullscreenElement) { (el.requestFullscreen || el.webkitRequestFullscreen).call(el); }
+    else { (document.exitFullscreen || document.webkitExitFullscreen).call(document); }
+  } catch (err) { /* some browsers block it outside a user gesture */ }
+}
 addEventListener('keydown', (e) => {
   keys[e.code] = true;
   if (e.code === 'Tab') e.preventDefault();
@@ -5671,40 +5711,67 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Equal' || e.code === 'NumpadAdd') { volume = Math.min(1, Math.round((volume + 0.1) * 10) / 10); muted = false; applyVolume(); return; }
   if (e.code === 'KeyM') { muted = !muted; applyVolume(); return; }
   if (e.code === 'KeyG') { cycleGfx(); return; }
+  if (e.code === 'KeyB') { toggleFullscreen(); return; }
   if (state === 'note' && (e.code === 'KeyE' || e.code === 'Escape' || e.code === 'Enter')) { closeNote(); return; }
   if (state !== 'play') return;
-  if (e.code === 'KeyE') {
-    if (player.hidden) { exitHide(); return; }
-    const c = currentInteract;
-    if (!c) return;
-    if (c.type === 'item') c.it.action();
-    else if (c.type === 'door') useDoor(c.d);
-    else if (c.type === 'front') useFront();
-    else if (c.type === 'hide') enterHide(c.h);
-  } else if (e.code === 'KeyF') {
-    player.flash = !player.flash;
-    if (!player.hidden) flashlight.intensity = player.flash ? 2.6 : 0;
-    if (handLensMat) handLensMat.color.setHex(player.flash ? 0xfff2d8 : 0x2a2a2a);
-    AU.tone(1200, 0.05, 'square', 0.08);
-  } else if (e.code === 'KeyC') {
-    player.crouch = !player.crouch;
-  } else if (e.code === 'KeyQ' || e.code === 'KeyH') {
-    if (INV.medkits > 0 && player.health < 99) {
-      INV.medkits--; player.health = Math.min(100, player.health + 75);
-      AU.heal(); toast('You patch yourself up.'); updateHud();
-    }
-  } else if (e.code === 'KeyT') {
-    maraDistract();
-  } else if (e.code === 'Space') {
-    e.preventDefault();
-    if (chapter === 5) throwHoly(); else doGaffSwing();
-  } else if (e.code === 'KeyP') {
-    state = 'pause'; showOverlay('pauseOv');
-    refreshPauseSkip();
-    if (document.exitPointerLock) document.exitPointerLock();
-  }
+  if (e.code === 'KeyE') actInteract();
+  else if (e.code === 'KeyF') actFlashlight();
+  else if (e.code === 'KeyC') actCrouch();
+  else if (e.code === 'KeyQ' || e.code === 'KeyH') actHeal();
+  else if (e.code === 'KeyT') maraDistract();
+  else if (e.code === 'Space') { e.preventDefault(); actPrimary(); }
+  else if (e.code === 'KeyP') actPause();
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+/* ------------------------------------------------- PS5 / gamepad support */
+// Standard mapping (Chrome exposes the DualSense as 'standard'):
+// 0 ✕  1 ○  2 □  3 △  4 L1  5 R1  6 L2  7 R2  8 Create  9 Options
+// 10 L3 11 R3 12 Up 13 Down 14 Left 15 Right 16 PS 17 Touchpad
+const pad = { mx: 0, mz: 0, sprint: false, has: false };
+let padPrev = [];
+let padHintShown = false;
+function pollGamepad(dt) {
+  const list = navigator.getGamepads ? navigator.getGamepads() : [];
+  let gp = null;
+  for (const g of list) if (g && g.connected) { gp = g; break; }
+  pad.has = !!gp;
+  if (!gp) { pad.mx = 0; pad.mz = 0; pad.sprint = false; padPrev = []; return; }
+  if (!padHintShown && state === 'play') { padHintShown = true; toast('Controller connected — left stick move · right stick look · ✕ interact'); }
+  const dz = (v) => (Math.abs(v) < 0.2 ? 0 : (v - Math.sign(v) * 0.2) / 0.8); // deadzone + rescale
+  const ax = gp.axes || [];
+  const lx = dz(ax[0] || 0), ly = dz(ax[1] || 0), rx = dz(ax[2] || 0), ry = dz(ax[3] || 0);
+  pad.mx = lx; pad.mz = -ly;                       // left stick → move (up = forward)
+  const b = gp.buttons.map((x) => (x ? x.pressed : false));
+  pad.sprint = b[7] || b[6];                        // hold a trigger to sprint
+  // right stick → look (only while playing)
+  if (state === 'play') {
+    const sens = 2.8;
+    player.yaw -= rx * sens * dt;
+    if (!player.hidden) player.pitch = clamp(player.pitch - ry * sens * 0.75 * dt, -1.45, 1.45);
+  }
+  const hit = (i) => b[i] && !padPrev[i];
+  if (state === 'title') { if (hit(0) || hit(9)) startGame(); }
+  else if (state === 'dead') { if (hit(0) || hit(9)) respawn(); }
+  else if (state === 'win') { if (hit(0) || hit(9)) location.reload(); }
+  else if (state === 'pause') { if (hit(0) || hit(9)) actPause(); }
+  else if (state === 'cutscene') { if (hit(0) || hit(5) || hit(9)) cutAdvance(); }
+  else if (state === 'video') { if (hit(0) || hit(5) || hit(9)) videoNext(); }
+  else if (state === 'note') { if (hit(0) || hit(9)) closeNote(); }
+  else if (state === 'play') {
+    if (hit(0)) actInteract();                      // ✕ interact / hide
+    if (hit(2)) actFlashlight();                    // □ flashlight
+    if (hit(3)) actHeal();                          // △ heal
+    if (hit(1)) actCrouch();                        // ○ crouch
+    if (hit(4)) toggleMap();                        // L1 map
+    if (hit(5)) actPrimary();                       // R1 throw holy water / swing
+    if (hit(12)) maraDistract();                    // D-pad up = Mara distract
+    if (hit(9)) actPause();                         // Options pause
+    if (hit(17) || hit(16)) toggleFullscreen();     // touchpad / PS = fullscreen
+  }
+  padPrev = b;
+}
+
 
 /* -------------------------------------------------------------- game flow */
 function bindHold(btnId, fillId, seconds, cb) {
@@ -5863,6 +5930,7 @@ function loop(t) {
   const rawDt = Math.max((t - last) / 1000, 0.0001);
   const dt = clamp(rawDt, 0.0001, 0.05);
   last = t; perfT = t / 1000;
+  pollGamepad(dt);
   // if the machine can't hold ~38fps for a few seconds, drop a quality level
   if (state === 'play' && rawDt < 1) {
     fpsAvg += (1 / rawDt - fpsAvg) * 0.05;
@@ -6004,6 +6072,7 @@ updateHud();
 camera.position.set(player.x, 1.62, player.z);
 camera.rotation.order = 'YXZ';
 $('startBtn').addEventListener('click', startGame);
+{ const fs = $('fsBtn'); if (fs) fs.addEventListener('click', toggleFullscreen); }
 $('retryBtn').addEventListener('click', respawn);
 $('resumeBtn').addEventListener('click', () => { hideOverlays(); state = 'play'; lockPointer(); });
 $('restartBtn').addEventListener('click', () => location.reload());
