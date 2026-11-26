@@ -5,7 +5,7 @@ python3 -I tests/build.py >/dev/null || exit 1
 JSC=/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc
 DIR="$(pwd)/tests"
 fail=0
-if [ $# -gt 0 ]; then names="$@"; else names="run title turbo portal zombie spidey super pend castle newstuff mp mp_none pets perks ghost powers kday storm storm2 storm3 sirshivya sirshivya2 mute xmas xmas2 sakura sakura2 gothic gothic2 pad"; fi
+if [ $# -gt 0 ]; then names="$@"; else names="run title turbo portal zombie spidey super pend castle newstuff mp mp_none pets perks ghost powers kday storm storm2 storm3 sirshivya sirshivya2 mute xmas xmas2 sakura sakura2 gothic gothic2 pad master"; fi
 for t in $names; do
   out=$("$JSC" -e "var __dir='$DIR';" "$DIR/$t.js" 2>&1); code=$?
   last=$(printf '%s' "$out" | tail -1)

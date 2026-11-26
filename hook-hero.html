@@ -486,7 +486,7 @@ SKINS.push(
 for(const sk of SKINS)if(sk.id==='shark'||sk.secret)sk.map='both';
 const skinOnMap=sk=>sk.map==='both'||(sk.maps&&sk.maps.indexOf(mapFamily())>=0)||(sk.map||'space')===mapFamily();
 // Secret codes are stored as hashes only.
-const CODES={854540406:'gothic',4026156839:'sakura',1684203710:'merry',348637941:'shivyaknight',3567477516:'stormlock',3612071940:'stormoff',1022146506:'darkrain',2921331759:'phoenix',4105013183:'chrono',3387323421:'magnet',2170609292:'icequeen',4185154979:'clock10',1744386909:'krishiv',87170064:'shivya',3147944317:'spidey',3671575015:'slowz',2594681454:'turbo',704837868:'apoc',2033798216:'rainbow',3409002423:'royal',1310720977:'all',3490254649:'coins'};
+const CODES={3709569950:'master',854540406:'gothic',4026156839:'sakura',1684203710:'merry',348637941:'shivyaknight',3567477516:'stormlock',3612071940:'stormoff',1022146506:'darkrain',2921331759:'phoenix',4105013183:'chrono',3387323421:'magnet',2170609292:'icequeen',4185154979:'clock10',1744386909:'krishiv',87170064:'shivya',3147944317:'spidey',3671575015:'slowz',2594681454:'turbo',704837868:'apoc',2033798216:'rainbow',3409002423:'royal',1310720977:'all',3490254649:'coins'};
 // SHIVYA KNIGHT 7: Shivya in full plate. Same id, so saves, ownership and immortality are untouched.
 const SHIVYA_KNIGHT={id:'shivya',name:'Sir Shivya',secret:true,hidden:true,immortal:true,letter:'S',letterColor:'#ff4fa3',color:'#c0c7d1',head:'#f1c9a5',hair:'#2b1b17',glow:'#ffe14d',acc2:'#8d99ae',plume:'#ff4fa3',accs:['cape','long_hair','eyes','sword','great_shield','great_helm','heavy_armour'],eye:'#1b1b1f',rope:{type:'chain',color:'#8d99ae',color2:'#ff4fa3'}};
 const skinView=sk=>sk&&sk.id==='shivya'&&S.shivyaKnight?SHIVYA_KNIGHT:sk;
@@ -1047,6 +1047,16 @@ function enterCode(raw){
     darkNight(KD.lock);save();codeIn.value='';closeShop();if(S.map!=='castle')setMap('castle');flash(KD.lock?'THE STORM WILL NEVER END':'A DARK AND STORMY NIGHT','coral');beep(90,0.6,'sawtooth',0.07,40);if(KD.lock)setTimeout(thunder,500);return;}
   if(what==='shivyaknight'){if(!S.owned.includes('shivya')){setMsg('Unlock Shivya first.','bad');beep(180,0.15,'sawtooth',0.04);return;}
     S.shivyaKnight=!S.shivyaKnight;setSkin('shivya');save();codeIn.value='';refreshShop();updateHud();setMsg(S.shivyaKnight?'Shivya puts on her armour. Enter the code again to take it off.':'Shivya takes off her armour.','ok');flash(S.shivyaKnight?'SIR SHIVYA':'SHIVYA','gold');beep(S.shivyaKnight?330:660,0.12,'square',0.06);setTimeout(()=>beep(S.shivyaKnight?440:880,0.18,'square',0.06),120);return;}
+  // MASTER KEY 13: every skin (secret ones too), every pet, every world and both switches, in one go
+  if(what==='master'){let sk=0,pt=0,wd=0;
+    for(const k of SKINS)if(!S.owned.includes(k.id)){S.owned.push(k.id);sk++;}
+    for(const k of PETS)if(!S.petsOwned.includes(k.id)){S.petsOwned.push(k.id);pt++;}
+    for(const k of ['apocUnlocked','clockUnlocked','gardenUnlocked','zombieUnlocked','castleUnlocked','stationUnlocked','xmasUnlocked','sakuraUnlocked','gothicUnlocked'])if(!S[k]){S[k]=true;wd++;}
+    const sw=!S.turboUnlocked||!S.slowZUnlocked;S.turboUnlocked=true;S.slowZUnlocked=true;
+    save();syncTurboUI();codeIn.value='';refreshShop();updateHud();
+    const got=[];if(sk)got.push(sk+(sk===1?' skin':' skins'));if(pt)got.push(pt+(pt===1?' pet':' pets'));if(wd)got.push(wd+(wd===1?' world':' worlds'));if(sw)got.push('the Super Swing and Slow Zombies switches');
+    setMsg(got.length?'Master key! Unlocked '+got.join(', ')+'. Use the Map button to visit every world.':'You already have everything.','ok');
+    if(got.length)flash('EVERYTHING UNLOCKED','gold');[523,659,784,1047,1319].forEach((f,k)=>setTimeout(()=>beep(f,0.22,'square',0.06),k*90));return;}
   if(what==='gothic'){const first=!S.gothicUnlocked;S.gothicUnlocked=true;save();codeIn.value='';closeShop();setMap('gothic');flash(first?'THE BELL TOLLS FOR YOU':'BACK TO THE CITADEL','coral');beep(mf(38),2.5,'sine',0.1,mf(38));setTimeout(()=>beep(mf(50),1.2,'triangle',0.04),600);return;}
   if(what==='sakura'){const first=!S.sakuraUnlocked;S.sakuraUnlocked=true;save();codeIn.value='';closeShop();setMap('sakura');flash(first?'THE BLOSSOMS ARE OUT':'BACK TO THE VALLEY','gold');[62,67,69,74].forEach((n,k)=>setTimeout(()=>beep(mf(n),0.7,'triangle',0.05),k*170));return;}
   if(what==='merry'){const first=!S.xmasUnlocked;S.xmasUnlocked=true;save();codeIn.value='';closeShop();setMap('xmas');flash(first?'A COZY CHRISTMAS':'BACK TO THE VILLAGE','gold');[784,988,1175,1568].forEach((f,k)=>setTimeout(()=>beep(f,0.5,'triangle',0.06),k*140));return;}
@@ -3693,7 +3703,7 @@ function updateRifle(dt){
   for(let i=r.bullets.length-1;i>=0;i--){const b=r.bullets[i];b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;if(b.life<=0)r.bullets.splice(i,1);}
   if(t>=4.9&&!r.boom){r.boom=true;for(const z of h.swingers)killSwinger(z);for(const z of h.zombies)if(z.alive){z.alive=false;z.fallT=0.001;}S.shake=26;beep(50,1.6,'sawtooth',0.14,20);apoc.flash=1;}
   if(t>6.4&&t<9.6){P.y-=(t-6.4)*900*dt;P.vy=-600;if(Math.random()<0.5)S.parts.push({x:P.x+rnd(-14,14),y:P.y+rnd(0,30),vx:rnd(-30,30),vy:rnd(100,300),life:0.5,max:0.5,color:'#fff3b0',sz:3});}
-  if(t>=9.6){S.rifle=null;setCaption('');S.coins+=200;S.gardenLevel=5;S.zombieDone=true;switchMapQuiet('garden');S.state='ready';flash('+200 · THE DREAM GARDEN','gold');return;}
+  if(t>=9.6){S.rifle=null;setCaption('');S.coins+=200;S.gardenLevel=Math.max(5,S.gardenLevel);S.zombieDone=true;switchMapQuiet('garden');S.state='ready';flash('+200 · THE DREAM GARDEN','gold');return;}
   // look back at the horde while shooting, then follow the hero up
   const tx=t<6.4?P.x-W*0.74:P.x-W*0.5,ty=Math.min(P.y-H*0.55,S.deathY-H+80);S.camX+=(tx-S.camX)*Math.min(1,dt*2.5);S.camY+=(ty-S.camY)*Math.min(1,dt*4);
 }
