@@ -10,7 +10,8 @@ for(let i=0;i<64;i++)__trackInfo().play;
 tap();step(300,0.016);print('state after play:',__S.state,'bumpers',__S.bumpers.length);
 // a late level so doughnut bumpers are on screen while it draws
 __S.candyLevel=9;__setMap('space');__setMap('candy');step(2,0.016);tap();step(200,0.016);print('level 9: bumpers',__S.bumpers.length);if(!__S.bumpers.length)print('(no bumpers rolled this time)');
-for(const cam of [0,3000,9000,-4000]){__S.camX=cam;step(3,0.016);}
+// sweep the whole valley, twice over, with time moving so every animation cycle gets drawn
+for(let cam=-900;cam<10400;cam+=230){__S.camX=cam;step(2,0.016);step(1,0.9);}
 __S.candyLevel=1;__win();step(40,0.016);print('win -> candyLevel',__S.candyLevel,'sub',E.winsub.textContent);if(__S.candyLevel!==2)throw new Error('level did not count');
 E.skinsbtn._fire('click',{stopPropagation(){}});const vis=Object.keys(__cards).filter(k=>!__cards[k].b.hidden);print('cards:',vis.join(','));
 const SK=['gummy','lolly','baker','cupcake','donut','floss','chocobar','sundae'];for(const k of SK)if(!vis.includes(k))throw new Error('missing '+k);if(vis.includes('elf')||vis.includes('deckhand')||vis.includes('samurai'))throw new Error('other map skin leaked');step(3,0.016);E.close._fire('click',{});

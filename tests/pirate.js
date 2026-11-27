@@ -11,6 +11,7 @@ __S.pirateLevel=9;__setMap('space');__setMap('pirate');step(2,0.016);tap();step(
 // long enough for the kraken to surface and the cannon to fire, at several places along the beach
 for(const cam of [0,2600,5200,11000,-3000]){__S.camX=cam;step(3,0.016);}
 for(let k=0;k<70;k++){step(40,0.05);__S.camX+=260;}
+for(let cam=-900;cam<11200;cam+=230){__S.camX=cam;step(2,0.016);step(1,0.7);}
 __S.pirateLevel=1;__win();step(40,0.016);print('win -> pirateLevel',__S.pirateLevel,'sub',E.winsub.textContent);if(__S.pirateLevel!==2)throw new Error('level did not count');
 E.skinsbtn._fire('click',{stopPropagation(){}});const vis=Object.keys(__cards).filter(k=>!__cards[k].b.hidden);print('cards:',vis.join(','));
 const SK=['deckhand','corsair','polly','admiral','captain','bones','ghostcap'];for(const k of SK)if(!vis.includes(k))throw new Error('missing '+k);if(vis.includes('gummy')||vis.includes('diver')||vis.includes('pirate'))throw new Error('other map skin leaked');step(3,0.016);E.close._fire('click',{});
