@@ -902,8 +902,8 @@ function musicRestart(){if(M.playing){M.step=0;M.loop=0;M.next=AC.currentTime+0.
 let started=false;
 // Maps with their own song: decoded, silence-trimmed and played as crossfading segments so the loop never gaps.
 const FADE=1.6;
-const SONGS={aqua:{file:'aqua-theme.mp3',vol:0.55,el:aquaAudio},castle:{file:'kingdom-theme.mp3',vol:0.5,el:$('kingdomAudio')},xmas:{file:'xmas-theme.mp3',vol:0.11,el:$('xmasAudio'),lp:900},sakura:{file:'sakura-theme.mp4',vol:0.14,el:$('sakuraAudio'),lp:1800},gothic:{file:'gothic-theme.mp4',vol:0.16,el:$('gothicAudio'),lp:2200}};
-for(const k in SONGS){const sg=SONGS[k];sg.buf=null;sg.loading=false;sg.gain=null;sg.timer=null;sg.next=0;sg.a=0;sg.b=0;sg.srcs=[];sg.ok=true;sg.el.addEventListener('error',()=>{sg.ok=false;});}
+const SONGS={aqua:{file:'aqua-theme.mp3',vol:0.55,el:aquaAudio},castle:{file:'kingdom-theme.mp3',vol:0.5,el:$('kingdomAudio'),seg:[0,232]},xmas:{file:'xmas-theme.mp3',vol:0.11,el:$('xmasAudio'),lp:900,seg:[6.2,170]},sakura:{file:'sakura-theme.mp4',vol:0.14,el:$('sakuraAudio'),lp:1800,seg:[9.2,296]},gothic:{file:'gothic-theme.mp4',vol:0.16,el:$('gothicAudio'),lp:2200}};
+for(const k in SONGS){const sg=SONGS[k];sg.buf=null;sg.loading=false;sg.gain=null;sg.timer=null;sg.next=0;sg.a=0;sg.b=0;sg.srcs=[];sg.ok=true;sg.off=-1;sg.elOn=false;sg.el.addEventListener('error',()=>{sg.ok=false;});}
 function loadSong(k){
   const sg=SONGS[k];if(!sg||sg.buf!==null||sg.loading)return;sg.loading=true;
   try{
@@ -921,24 +921,42 @@ function loadSong(k){
   }catch(e){sg.buf=false;sg.loading=false;}
 }
 function songSegment(sg,t0){
-  const src=AC.createBufferSource(),g=AC.createGain(),dur=sg.b-sg.a;src.buffer=sg.buf;src.connect(g);g.connect(sg.gain);
-  g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(1,t0+FADE);g.gain.setValueAtTime(1,t0+dur-FADE);g.gain.linearRampToValueAtTime(0,t0+dur);
-  src.start(t0,sg.a,dur);src.stop(t0+dur+0.05);sg.srcs.push(src);src.onended=()=>{const i=sg.srcs.indexOf(src);if(i>=0)sg.srcs.splice(i,1);};
+  const a0=sg.off>=0?sg.off:sg.a,src=AC.createBufferSource(),g=AC.createGain(),dur=sg.b-a0;sg.off=-1;src.buffer=sg.buf;src.connect(g);g.connect(sg.gain);
+  g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(1,t0+(sg.first?0.35:FADE));sg.first=false;g.gain.setValueAtTime(1,t0+dur-FADE);g.gain.linearRampToValueAtTime(0,t0+dur);
+  src.start(t0,a0,dur);src.stop(t0+dur+0.05);sg.srcs.push(src);src.onended=()=>{const i=sg.srcs.indexOf(src);if(i>=0)sg.srcs.splice(i,1);};
   return t0+dur-FADE;
 }
 function songTick(sg){while(sg.next<AC.currentTime+3)sg.next=songSegment(sg,sg.next);}
 const songUsable=sg=>sg.buf===false?sg.ok:true;
 const aquaUsable=()=>songUsable(SONGS.aqua);
 const loadAquaBuffer=()=>loadSong('aqua');
+// The <audio> element streams a song the moment you arrive; the full file downloads and decodes behind it and takes over in step (gapless loops need the decoded copy).
+const HTTP=/^https?:$/.test(location.protocol);
+if(HTTP)for(const k in SONGS){try{SONGS[k].el.crossOrigin='anonymous';}catch(e){}}
+function songOut(sg){if(sg.gain)return;sg.gain=AC.createGain();sg.gain.gain.value=0;let out=AC.destination;if(sg.lp){const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=sg.lp;f.Q.value=0.6;f.connect(AC.destination);out=f;}sg.gain.connect(out);sg.out=out;}
+function bridgeOn(sg){
+  if(sg.elOn)return;sg.elOn=true;
+  try{
+    if(HTTP&&!sg.eg&&!sg.egBad){try{songOut(sg);const eg=AC.createGain();sg.ms=AC.createMediaElementSource(sg.el);sg.ms.connect(eg);eg.connect(sg.out);sg.eg=eg;}catch(e){sg.egBad=true;}}
+    if(sg.eg){const t=AC.currentTime;sg.el.volume=1;sg.eg.gain.cancelScheduledValues(t);sg.eg.gain.setValueAtTime(0,t);sg.eg.gain.linearRampToValueAtTime(sg.vol,t+0.3);}else sg.el.volume=sg.vol;
+    try{sg.el.currentTime=sg.seg?sg.seg[0]:0;}catch(e){}
+    const p=sg.el.play();if(p&&p.catch)p.catch(()=>{});
+  }catch(e){}
+}
+function bridgeOff(sg,fade){
+  if(!sg.elOn){if(!sg.el.paused&&!sg.elFading)sg.el.pause();return;}sg.elOn=false;
+  if(sg.eg&&fade){const t=AC.currentTime;sg.eg.gain.cancelScheduledValues(t);sg.eg.gain.setValueAtTime(sg.vol,t);sg.eg.gain.linearRampToValueAtTime(0,t+fade);sg.elFading=true;setTimeout(()=>{sg.elFading=false;if(!sg.elOn)sg.el.pause();},fade*1000+80);}
+  else sg.el.pause();
+}
 function syncMusic(){
   if(!started)return;
   for(const k in SONGS){const sg=SONGS[k],want=S.map===k&&M.on&&!document.hidden;
-    if(sg.buf===null){if(want)loadSong(k);sg.el.pause();continue;}
-    if(sg.buf===false){if(want&&sg.ok){sg.el.volume=sg.vol;const p=sg.el.play();if(p&&p.catch)p.catch(()=>{});}else sg.el.pause();continue;}
-    if(!sg.gain){sg.gain=AC.createGain();sg.gain.gain.value=0;let out=AC.destination;if(sg.lp){const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=sg.lp;f.Q.value=0.6;f.connect(AC.destination);out=f;}sg.gain.connect(out);}
-    if(want&&!sg.timer){sg.next=AC.currentTime+0.05;sg.timer=setInterval(()=>songTick(sg),500);songTick(sg);}
+    if(!sg.buf){if(sg.buf===null&&want)loadSong(k);if(want&&sg.ok)bridgeOn(sg);else bridgeOff(sg,0);continue;}
+    songOut(sg);let hand=false;
+    if(want&&!sg.timer){const ct=sg.el.currentTime;hand=!!sg.elOn&&!sg.el.paused&&ct>sg.a&&ct<sg.b-FADE-2;sg.off=hand?ct+0.1:-1;sg.first=true;sg.next=AC.currentTime+(hand?0.1:0.05);sg.timer=setInterval(()=>songTick(sg),500);songTick(sg);}
+    bridgeOff(sg,hand?0.35:0);
     if(!want&&sg.timer){clearInterval(sg.timer);sg.timer=null;const t=AC.currentTime+0.3;for(const src of sg.srcs){try{src.stop(t);}catch(e){}}sg.srcs=[];}
-    sg.gain.gain.cancelScheduledValues(AC.currentTime);sg.gain.gain.setTargetAtTime(want?sg.vol:0,AC.currentTime,0.12);}
+    sg.gain.gain.cancelScheduledValues(AC.currentTime);sg.gain.gain.setTargetAtTime(want?sg.vol:0,AC.currentTime,hand?0.02:0.12);}
 }
 function musicStart(){
   try{ensureAC();}catch(e){return;}
@@ -2153,6 +2171,7 @@ function drawCutsceneFX(){
 const PORTAL_LEN=9.2;
 function startPortal(ps){
   S.state='portal';S.portal={t:0,to:ps.to,x:ps.x,y:S.deathY,cap:-1,sfx:0,sparks:[]};P.hook=null;S.hold=false;P.vx=0;P.vy=40;S.shake=10;
+  if(SONGS[ps.to])loadSong(ps.to); // fetch the next world's song during the cutscene so it is ready on landing
   if(ps.to==='station'){P.vy=-120;S.portal.y=P.y;beep(220,1.4,'sine',0.06,880);}
   else if(ps.to==='castle'){P.vy=-90;S.portal.y=P.y;[523,659,784].forEach((f,k)=>setTimeout(()=>beep(f,0.35,'square',0.07),k*140));}
   else if(ps.to==='gothic'){P.vy=-90;S.portal.y=P.y;beep(mf(38),2.5,'sine',0.1,mf(38));setTimeout(thunder,300);}
