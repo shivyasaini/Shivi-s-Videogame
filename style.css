@@ -268,3 +268,32 @@ body { font-family: Georgia, 'Times New Roman', serif; color: #cfc8bc; }
 }
 .note p { margin-bottom: 14px; }
 .note p:last-child { margin-bottom: 0; }
+
+/* ---- a small fullscreen button on the title screen ---- */
+.fsBtn {
+  margin-top: 14px; padding: 9px 20px; font-size: 13px; letter-spacing: 3px;
+  font-family: 'Special Elite', Georgia, serif; cursor: pointer;
+  color: #cfc6b4; background: rgba(20,14,12,0.6);
+  border: 1px solid #4a3a30; border-radius: 3px;
+}
+.fsBtn:hover { border-color: #7a2a26; color: #efe6d2; }
+
+/* ---- TV / big-screen readability: scale the HUD up on large displays ---- */
+@media (min-width: 1500px) {
+  #objTitle { font-size: 13px; }
+  #objText { font-size: 21px; }
+  #ctrlPanel { font-size: 15px; }
+  #caption { font-size: 25px !important; }
+  #prompt { font-size: 23px; }
+  #toast { font-size: 20px; }
+  #inv { font-size: 28px; }
+  #medCount, #oilCount, #relicCount, #holyCount { font-size: 18px; }
+  .barlabel { font-size: 11px; }
+  #bossName { font-size: 20px; }
+}
+@media (min-width: 2200px) {
+  #objText { font-size: 27px; }
+  #caption { font-size: 32px !important; }
+  #prompt { font-size: 29px; }
+  #inv { font-size: 34px; }
+}

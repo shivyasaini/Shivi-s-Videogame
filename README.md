@@ -34,8 +34,24 @@ Click **ENTER THE HOUSE**, and the game grabs your mouse.
 | `P` / `Esc` | Pause |
 | `−` / `+` | Volume down / up |
 | `G` | Graphics quality (HIGH / MEDIUM / LOW — auto-drops if the game lags) |
+| `B` | Fullscreen (for playing on a TV) |
 | Hold a SKIP button 5s | Jump straight to Chapter Two, Three or Four (title screen has all three; the pause menu skips one chapter ahead) |
 | `M` | Mute |
+
+## Play on a TV with a PS5 controller 🎮
+
+Both games support a **DualSense (PS5) controller** and big-screen TVs.
+
+- Plug the controller into the computer (USB) or pair it over Bluetooth, open the
+  game in a browser, and press **✕** to start.
+- **Left stick** move · **right stick** look · **✕** interact / hide · **□** flashlight ·
+  **○** crouch · **△** first aid · **L1** map · **R1** throw holy water / swing ·
+  **R2 / L2** sprint · **D-pad up** Mara's distract · **Options** pause ·
+  **touchpad** fullscreen.
+- Press **B** on the keyboard or the **FULLSCREEN** button on the title screen to
+  fill the TV; the HUD text scales up automatically on large displays.
+- Easiest couch setup: connect the computer to the TV (HDMI), or open the hosted
+  link in a browser on a smart TV / console browser.
 
 ## The goal
 
@@ -156,14 +172,22 @@ gothic castle whose doors bolt shut behind you and your two friends. It
 belongs to the **Red Countess** — an ancient blood-drinker, pale and
 crimson-gowned, fast and silent on silk.
 
-- **The goal:** find the three **blood relics** (in the Gallery, the Chapel
-  altar, and the Library) that seal her great doors, then escape into the dawn.
-- **She wakes as you go:** every relic you take makes the Countess faster and
-  hungrier; the third floods the castle blood-red, slams every door, and sends
-  her straight at you for a final chase to the doors.
-- **Gothic and gory:** stone halls, iron chandeliers, stained-glass storms,
-  tapestries and grim portraits, a banquet of dust, a blood chapel, and a
-  dungeon of chains. Hide in the **coffins** when she drifts near.
+- **Its own floor plan:** a long **cathedral nave** running the length of the
+  castle, with six side chambers off it — Crypt, Chapel, Dungeon, Belfry,
+  Library, Great Hall. Nothing like the farmhouse's little grid of rooms.
+- **The goal:** she's a vampire, so **sunlight** ends her. Get the one **iron
+  key** from the **Dungeon**, then ring the **dawn bell** in the **Belfry** — the
+  shutters burst open, the sunrise floods in, and she burns. One key, one bell.
+- **Fight back with holy water:** you carry **vials of holy water** (more are in
+  the Chapel and Library). Press **Space / click** to fling one in her face and
+  drive her back, breaking her chase — a real counter, not just running like in
+  The Hollow House.
+- **Two phases:** quiet, tense exploration until you grab the iron key — then she
+  wakes for good, faster and relentless, every door slamming, for a flat-out
+  chase to the bell.
+- **Gothic and grand:** marble floors, a crimson-and-gold carpeted nave, gilded
+  columns and chandeliers, moonlit stained glass, a vaulted gold-ribbed ceiling,
+  and drifting dust. Hide in the **coffins** when she drifts near.
 
 It's its own story with its own characters — nothing to do with the Hollow
 House — just built on the same bones.

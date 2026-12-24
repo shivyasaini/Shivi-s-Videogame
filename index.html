@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>The Hollow House</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -84,14 +84,16 @@
       <span><b>C</b> crouch</span><span><b>E</b> interact / hide</span><span><b>F</b> flashlight</span>
       <span><b>Q</b> use first aid</span><span><b>Tab</b> map</span><span><b>P</b> pause</span>
       <span><b>−&thinsp;/&thinsp;+</b> volume</span><span><b>M</b> mute</span><span><b>G</b> graphics</span>
+      <span><b>🎮</b> PS5 controller</span><span><b>B</b> fullscreen (TV)</span>
     </div>
     <button id="startBtn">ENTER THE HOUSE</button>
+    <button id="fsBtn" class="fsBtn">⛶ FULLSCREEN — for playing on a TV</button>
     <div class="skipRow">
       <div class="skipHold" id="skipHold1"><div class="fill" id="skipFill1"></div><span>HOLD 5s — CHAPTER TWO</span></div>
       <div class="skipHold" id="skipHold3"><div class="fill" id="skipFill3"></div><span>HOLD 5s — CHAPTER THREE</span></div>
       <div class="skipHold" id="skipHold4"><div class="fill" id="skipFill4"></div><span>HOLD 5s — CHAPTER FOUR</span></div>
     </div>
-    <p class="tip">🎧 headphones recommended · click the button, then keep the mouse in the window</p>
+    <p class="tip">🎧 headphones recommended · click the button, then keep the mouse in the window · build 10</p>
   </div>
 
   <div id="pauseOv" class="overlay">
@@ -154,6 +156,6 @@
   </div>
 
   <script src="js/lib/three.min.js"></script>
-  <script src="js/game.js"></script>
+  <script src="js/game.js?v=10"></script>
 </body>
 </html>
